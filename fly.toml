@@ -13,6 +13,9 @@ primary_region = 'ams'
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = 'true'
   ConnectionStrings__Default = 'Data Source=/data/pandahunt.db'
   DataProtection__KeysPath = '/data/keys'
+  # Make the GC give memory back earlier (0-9) instead of letting the heap fill up to the machine's limit,
+  # where it ends up collecting non-stop and pins the CPU at 100%.
+  DOTNET_GCConserveMemory = '5'
 
 [[mounts]]
   source = 'pandahunt_data'
@@ -38,4 +41,4 @@ primary_region = 'ams'
 [[vm]]
   cpu_kind = 'shared'
   cpus = 1
-  memory_mb = 256
+  memory_mb = 512

@@ -105,6 +105,11 @@ builder.Services.AddSingleton<Notifier>();
 builder.Services.AddSingleton<NotificationPreferences>();
 builder.Services.AddHostedService<NotificationScheduler>();
 
+// Memory / GC / open-circuit figures for Administrace → Provoz, also logged every 5 minutes.
+builder.Services.AddSingleton<RuntimeDiagnostics>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(p => p.GetRequiredService<RuntimeDiagnostics>());
+builder.Services.AddHostedService(p => p.GetRequiredService<RuntimeDiagnostics>());
+
 var app = builder.Build();
 
 // A hard reset asked for on /admin: wipe the database and the login keys before anything opens them.

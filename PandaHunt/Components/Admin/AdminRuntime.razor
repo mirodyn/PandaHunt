@@ -1,0 +1,79 @@
+@* Administrace → Provoz: memory, garbage collections and open connections of the running app (for finding slowdowns). *@
+@implements IDisposable
+@inject RuntimeDiagnostics Diagnostics
+
+@{ var s = snapshot; }
+<section class="ph-admin-section">
+    <h2 class="ph-display">Provoz aplikace</h2>
+    <p>
+        Když paměť stoupá k limitu (@s.LimitMb.ToString("F0") MB) a nevrací se, vytěžuje se procesor. Údaje se obnovují každých 10 sekund
+        a každých 5 minut se zapíšou i do logu (<code>fly logs</code>).
+    </p>
+    <MudSimpleTable Dense="true" Hover="true">
+        <tbody>
+            <tr><td>Běží už</td><td>@Format(s.Uptime)</td></tr>
+            <tr><td>Paměť procesu (working set)</td><td>@s.WorkingSetMb.ToString("F0") MB</td></tr>
+            <tr><td>Živá data v paměti (heap)</td><td>@s.HeapMb.ToString("F0") MB</td></tr>
+            <tr><td>Vyhrazeno pro heap</td><td>@s.CommittedMb.ToString("F0") MB z @s.LimitMb.ToString("F0") MB</td></tr>
+            <tr><td>Úklidy paměti (gen 0 / 1 / 2)</td><td>@s.Gen0 / @s.Gen1 / @s.Gen2</td></tr>
+            <tr><td>Čas strávený úklidem</td><td>@s.PauseMs.ToString("F0") ms</td></tr>
+            <tr><td>Procesorový čas od startu</td><td>@s.CpuSeconds.ToString("F0") s</td></tr>
+            <tr><td>Vlákna / čekající práce</td><td>@s.Threads / @s.PoolQueue</td></tr>
+            <tr><td>Otevřená spojení (okruhy)</td><td>@s.Circuits (nejvíc @s.PeakCircuits)</td></tr>
+        </tbody>
+    </MudSimpleTable>
+</section>
+
+<section class="ph-admin-section">
+    <h2 class="ph-display">Posledních 24 hodin</h2>
+    @if (history.Count == 0)
+    {
+        <p>Zatím nic, první záznam přibude do 5 minut od startu.</p>
+    }
+    else
+    {
+        <MudSimpleTable Dense="true" Hover="true" Style="max-height: 24rem; overflow: auto;">
+            <thead>
+                <tr><th>Čas</th><th>Paměť</th><th>Heap</th><th>Úklidy gen 2</th><th>Procesor (s)</th><th>Spojení</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var h in history)
+                {
+                    <tr>
+                        <td>@h.At.ToLocalTime().ToString("d. M. HH:mm")</td>
+                        <td>@h.WorkingSetMb.ToString("F0") MB</td>
+                        <td>@h.HeapMb.ToString("F0") MB</td>
+                        <td>@h.Gen2</td>
+                        <td>@h.CpuSeconds.ToString("F0")</td>
+                        <td>@h.Circuits</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+</section>
+
+@code {
+    private RuntimeSnapshot snapshot = default!;
+    private IReadOnlyList<RuntimeSnapshot> history = [];
+    private Timer? refresh;
+
+    protected override void OnInitialized() => Load();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            refresh = new Timer(_ => InvokeAsync(() => { Load(); StateHasChanged(); }), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    private void Load()
+    {
+        snapshot = Diagnostics.Now();
+        history = Diagnostics.History().Reverse().ToList();
+    }
+
+    private static string Format(TimeSpan t) =>
+        t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : $"{t.Minutes} min {t.Seconds} s";
+
+    public void Dispose() => refresh?.Dispose();
+}
