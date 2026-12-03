@@ -1,0 +1,307 @@
+/* ---------- Phase 1: eight boxes, two rows of four, the pairs one above the other ---------- */
+
+.eth-boxes {
+    display: grid;
+    grid-template-columns: repeat(4, 3.5rem);
+    justify-content: center;
+    gap: 0.5rem 0.6rem;
+}
+
+    .eth-boxes ::deep .ph-code-box {
+        flex: none;
+        width: 100%;
+        height: 3.8rem;
+        font-size: 2.4rem;
+    }
+
+/* ---------- Phase 2: the spinning cat and her speech bubble ---------- */
+
+/*
+    The GIF as a sprite sheet (96 frames, 12 x 8, made by Tasks/Ethel/make-assets.py) so the bubble can run on the same
+    CSS clock: no GIF loops in step with a script. One loop = 3.21 s (the GIF's length). The sheet starts where the face
+    turns to the camera, so in every loop she faces us during the first 41 of 96 frames (1.37 s).
+    X steps through the 12 columns eight times per loop, Y steps through the 8 rows once.
+
+    The bubble is shown ONLY while she faces the camera: the first 41 of the 96 frames of a loop, which is 1.37 s. The lines
+    come one per loop, in this order: Jmenuju se Ethel. / Jsem slepá... / Na YouTube... / Strašně mě mrzí...
+    Four loops = 12.84 s is the length of the bubble animations below; line k lives in 25 % * k ... 25 % * k + 10.68 %
+    of it (10.68 % = 41/96 of one quarter), so it pops up the moment she turns to us and is gone the moment she starts
+    spinning again.
+*/
+.eth-stage {
+    --loop: 3.21s;
+    /* the stage (ph-wh-stage in web-hunt.css) takes the free height and is a size container; the cat gets what the bubble leaves */
+}
+
+.eth-cat {
+    --s: min(300px, 70vw, 13rem); /* short screens (the page scrolls there) */
+    width: var(--s);
+    height: var(--s);
+    margin-top: -1.2rem; /* the bubble's tail reaches over the top of the picture, towards the mouth */
+    background-repeat: no-repeat;
+    background-size: calc(var(--s) * 12) calc(var(--s) * 8);
+    border: 3px solid #000;
+    animation: eth-x calc(var(--loop) / 8) steps(12) infinite, eth-y var(--loop) steps(8) infinite;
+}
+
+/* The page fills the screen (web-hunt.css, fill mode): the cat gets the height the stage has left after the bubble. */
+@media (min-height: 30rem) {
+    .eth-cat {
+        --s: max(5rem, min(300px, 100cqw, calc(100cqh - 5.2rem)));
+    }
+}
+
+@keyframes eth-x {
+    from { background-position-x: 0; }
+    to { background-position-x: calc(var(--s) * -12); }
+}
+
+@keyframes eth-y {
+    from { background-position-y: 0; }
+    to { background-position-y: calc(var(--s) * -8); }
+}
+
+.eth-bubbles {
+    position: relative;
+    z-index: 1;
+    width: min(26rem, 100%);
+    height: 6rem; /* room for the longest line (up to about 5 rem plus the tail) */
+}
+
+.eth-bubble {
+    position: absolute;
+    inset: auto 0 1.2rem 0;
+    margin: 0;
+    padding: 0.7rem 1rem;
+    border: 3px solid #000;
+    border-radius: 1.4rem;
+    background: #fff;
+    text-align: center;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    opacity: 0;
+    transform-origin: 50% 100%;
+    animation-duration: 12.84s; /* = 4 loops of the cat */
+    animation-iteration-count: infinite;
+    animation-timing-function: linear;
+}
+
+    /* The tail, pointing down at the cat's mouth. */
+    .eth-bubble::before,
+    .eth-bubble::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        border-style: solid;
+        border-color: #000 transparent transparent transparent;
+        border-width: 1.3rem 0.9rem 0 0.9rem;
+        translate: -50% 0;
+    }
+
+    .eth-bubble::before {
+        top: 100%;
+    }
+
+    .eth-bubble::after {
+        top: calc(100% - 3px);
+        border-color: #fff transparent transparent transparent;
+        border-width: 1.1rem 0.75rem 0 0.75rem;
+    }
+
+.eth-b1 { animation-name: eth-b1; }
+.eth-b2 { animation-name: eth-b2; }
+.eth-b3 { animation-name: eth-b3; }
+.eth-b4 { animation-name: eth-b4; }
+
+@keyframes eth-b1 {
+    0% { opacity: 0; transform: scale(0.6); }
+    0.9% { opacity: 1; transform: scale(1.05); }
+    1.5% { opacity: 1; transform: scale(1); }
+    10.3% { opacity: 1; transform: scale(1); }
+    10.68%, 100% { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes eth-b2 {
+    0%, 25% { opacity: 0; transform: scale(0.6); }
+    25.9% { opacity: 1; transform: scale(1.05); }
+    26.5% { opacity: 1; transform: scale(1); }
+    35.3% { opacity: 1; transform: scale(1); }
+    35.68%, 100% { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes eth-b3 {
+    0%, 50% { opacity: 0; transform: scale(0.6); }
+    50.9% { opacity: 1; transform: scale(1.05); }
+    51.5% { opacity: 1; transform: scale(1); }
+    60.3% { opacity: 1; transform: scale(1); }
+    60.68%, 100% { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes eth-b4 {
+    0%, 75% { opacity: 0; transform: scale(0.6); }
+    75.9% { opacity: 1; transform: scale(1.05); }
+    76.5% { opacity: 1; transform: scale(1); }
+    85.3% { opacity: 1; transform: scale(1); }
+    85.68%, 100% { opacity: 0; transform: scale(0.95); }
+}
+
+/* Phones: everything a bit smaller, so the whole phase fits on the screen. */
+@media (max-width: 600px) {
+    .eth-boxes {
+        grid-template-columns: repeat(4, 3rem);
+        gap: 0.35rem 0.45rem;
+    }
+
+        .eth-boxes ::deep .ph-code-box {
+            height: 3.1rem;
+            font-size: 2rem;
+        }
+
+    .eth-bubbles {
+        height: 6rem;
+    }
+
+    .eth-bubble {
+        padding: 0.45rem 0.8rem;
+        font-size: 0.95rem;
+        bottom: 1rem;
+    }
+
+    .eth-cat {
+        margin-top: -1rem;
+    }
+
+    .eth-scam {
+        padding: 0.25rem 0.6rem;
+        column-gap: 0.4rem;
+        border-width: 3px;
+    }
+
+    .eth-scam-main {
+        font-size: 1.7rem;
+        white-space: nowrap;
+    }
+
+    .eth-scam-arrow {
+        font-size: 1.2rem;
+    }
+
+    .eth-scam-sub {
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+}
+
+/* The lines as plain text: for screen readers always, and for everybody who asked their device for less motion. */
+.eth-lines {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    list-style: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eth-cat {
+        animation: none;
+    }
+
+    .eth-bubbles {
+        display: none;
+    }
+
+    .eth-cat {
+        margin-top: 0;
+    }
+
+    .eth-lines {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0.5rem 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+        padding: 0.7rem 1rem;
+        border: 3px solid #000;
+        text-align: center;
+    }
+}
+
+/* ---------- Phase 3: the "free download" button ---------- */
+
+.eth-scam {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border: 4px solid #ffeb3b;
+    border-radius: 0.8rem;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+    background: linear-gradient(90deg, #ff1744, #ff9100, #ffea00, #00e676, #00b0ff, #d500f9, #ff1744);
+    background-size: 300% 100%;
+    box-shadow: 0 0 0 3px #000, 0 6px 0 3px #000;
+    animation: eth-rainbow 2.4s linear infinite, eth-blink 1.1s steps(1) infinite;
+    transition: transform 0.1s ease;
+}
+
+    .eth-scam:hover,
+    .eth-scam:focus-visible {
+        transform: scale(1.03) rotate(-0.7deg);
+        outline: none;
+    }
+
+    .eth-scam:active {
+        transform: translateY(4px);
+    }
+
+.eth-scam-main {
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 2.4rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+}
+
+.eth-scam-sub {
+    grid-column: 1 / -1;
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+}
+
+.eth-scam-arrow {
+    font-size: 2rem;
+    line-height: 1;
+    animation: eth-bounce 0.8s ease-in-out infinite;
+}
+
+@keyframes eth-rainbow {
+    to { background-position: 300% 0; }
+}
+
+/* About one flash per second: well below the limit for flashing content. */
+@keyframes eth-blink {
+    50% {
+        border-color: #ff1744;
+        box-shadow: 0 0 0 3px #000, 0 6px 0 3px #000, 0 0 22px 6px #ffea00;
+    }
+}
+
+@keyframes eth-bounce {
+    50% { transform: translateY(0.3rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eth-scam,
+    .eth-scam-arrow {
+        animation: none;
+    }
+}

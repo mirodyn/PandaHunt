@@ -1,8 +1,35 @@
 .ph-fame {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
     margin: 2rem 0 1rem;
+}
+
+/* Text next to a framed photo; every second row has the photo on the other side. */
+.ph-fame-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    gap: 2.5rem;
+    align-items: center;
+}
+
+    .ph-fame-row:nth-child(even) {
+        grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    }
+
+        .ph-fame-row:nth-child(even) .ph-fame-text {
+            order: 2;
+        }
+
+.ph-fame-text h2 {
+    margin: 0 0 0.75rem;
+    font-size: 2rem;
+    line-height: 1.05;
+}
+
+.ph-fame-text p {
+    margin: 0 0 0.9rem;
+    line-height: 1.55;
 }
 
 .ph-fame-item {
@@ -24,9 +51,9 @@
     transition: transform 0.3s ease;
 }
 
-.ph-fame-item:nth-child(1) .ph-frame { --tilt: -1.4deg; }
-.ph-fame-item:nth-child(2) .ph-frame { --tilt: 0.9deg; }
-.ph-fame-item:nth-child(3) .ph-frame { --tilt: -0.6deg; }
+.ph-fame-row:nth-child(1) .ph-frame { --tilt: -1.4deg; }
+.ph-fame-row:nth-child(2) .ph-frame { --tilt: 0.9deg; }
+.ph-fame-row:nth-child(3) .ph-frame { --tilt: -0.6deg; }
 
 .ph-fame-item:hover .ph-frame {
     transform: rotate(0deg);
@@ -83,7 +110,21 @@ figcaption {
 
 @media (max-width: 700px) {
     .ph-fame {
+        gap: 2.5rem;
+    }
+
+    .ph-fame-row,
+    .ph-fame-row:nth-child(even) {
         grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+
+        /* On phones the text comes first, then the photo, in every row. */
+        .ph-fame-row:nth-child(even) .ph-fame-text {
+            order: 0;
+        }
+
+    .ph-fame-item {
         max-width: 280px;
         margin-inline: auto;
     }

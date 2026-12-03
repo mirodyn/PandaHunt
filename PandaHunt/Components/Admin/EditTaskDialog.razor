@@ -1,4 +1,4 @@
-@* Add or edit a hunt task. *@
+@* Add or edit a month's task: its name, when it opens and WHICH TASK (from the catalog of task pages) it is. *@
 @inject HuntTasks Tasks
 @inject GameSchedule Schedule
 
@@ -10,42 +10,57 @@
                           Label="Název"
                           Placeholder="např. Leden"
                           Variant="Variant.Outlined"
-                          MaxLength="HuntTask.MaxNameLength" />
-            <MudSelect T="string"
-                       @bind-Value="type"
-                       Label="Typ"
-                       Variant="Variant.Outlined"
-                       ToStringFunc="@(key => key is null ? null : TaskTypes.Get(key).Label)">
-                @foreach (var option in TaskTypes.All)
-                {
-                    <MudSelectItem Value="@option.Key">
-                        <span class="ph-admin-type"><MudIcon Icon="@option.Icon" Size="Size.Small" /> @option.Label</span>
-                    </MudSelectItem>
-                }
-            </MudSelect>
+                          MaxLength="HuntTask.MaxNameLength"
+                          HelperText="Jak úkol uvidí hráči na stránce Lov (obvykle měsíc)." />
             <DateTimeSetting Label="Aktivní od" @bind-Value="opensAt" HelperText="Prázdné = jen naplánovaný, zatím neaktivní" />
+
             <div>
-                <MudTextField T="string"
-                              @bind-Value="link"
-                              Label="Stránka úkolu"
-                              Placeholder="/lov/leden"
-                              Variant="Variant.Outlined"
-                              Immediate="true"
-                              MaxLength="HuntTask.MaxLinkLength"
-                              HelperText="@LinkHelp" />
-                @if (TaskPages.Routes.Count > 0)
-                {
-                    <div class="ph-admin-links">
-                        <span>Stránky úkolů v aplikaci:</span>
-                        @foreach (var route in TaskPages.Routes)
-                        {
-                            <MudChip T="string" Text="@route" Size="Size.Small" Variant="Variant.Outlined"
-                                     Color="@(TaskPages.SameLink(route, link) ? Color.Primary : Color.Default)"
-                                     OnClick="() => link = route" />
-                        }
-                    </div>
-                }
+                <MudSelect T="string"
+                           @bind-Value="selected"
+                           Label="Úkol"
+                           Variant="Variant.Outlined"
+                           ToStringFunc="Describe"
+                           HelperText="@SelectedHelp">
+                    <MudSelectItem T="string" Value="@None">
+                        <span class="ph-admin-type"><MudIcon Icon="@Icons.Material.Filled.HideSource" Size="Size.Small" /> Zatím žádný (dlaždice nejde otevřít)</span>
+                    </MudSelectItem>
+                    @foreach (var entry in TaskPages.All)
+                    {
+                        var user = UsedBy(entry.Route);
+                        <MudSelectItem T="string" Value="@entry.Route" Disabled="user is not null">
+                            <span class="ph-admin-type">
+                                <MudIcon Icon="@TaskTypes.Get(entry.TypeKey).Icon" Size="Size.Small" />
+                                <strong>@entry.Name</strong>
+                                <span class="ph-admin-muted">@TaskTypes.Get(entry.TypeKey).Label · @entry.Route@(user is null ? null : $" · už má: {user}")</span>
+                            </span>
+                        </MudSelectItem>
+                    }
+                    @if (CustomLink is { } custom)
+                    {
+                        <MudSelectItem T="string" Value="@custom">
+                            <span class="ph-admin-type"><MudIcon Icon="@Icons.Material.Filled.Link" Size="Size.Small" /> Vlastní odkaz: @custom</span>
+                        </MudSelectItem>
+                    }
+                </MudSelect>
             </div>
+
+            @if (PageOf(selected) is null)
+            {
+                @* Without a task from the catalog the type is chosen by hand (it picks the icon of the tile). *@
+                <MudSelect T="string"
+                           @bind-Value="type"
+                           Label="Typ"
+                           Variant="Variant.Outlined"
+                           ToStringFunc="@(key => key is null ? null : TaskTypes.Get(key).Label)">
+                    @foreach (var option in TaskTypes.All)
+                    {
+                        <MudSelectItem Value="@option.Key">
+                            <span class="ph-admin-type"><MudIcon Icon="@option.Icon" Size="Size.Small" /> @option.Label</span>
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
             @if (errors.Count > 0)
             {
                 <ul class="ph-form-errors" role="alert">
@@ -64,6 +79,9 @@
 </MudDialog>
 
 @code {
+    /// <summary>The "no task" choice (a select item can't hold null).</summary>
+    private const string None = "";
+
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
 
@@ -71,34 +89,47 @@
     [Parameter]
     public HuntTaskView? EditedTask { get; set; }
 
+    private IReadOnlyList<HuntTaskView> others = [];
     private string? name;
     private string? type;
     private DateTime? opensAt;
-    private string? link;
+    private string selected = None;
     private IReadOnlyList<string> errors = [];
     private bool saving;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         name = EditedTask?.Name;
         type = EditedTask?.Type ?? TaskTypes.Unknown.Key;
         opensAt = Schedule.ToLocal(EditedTask?.OpensAt);
-        link = EditedTask?.Link;
+        selected = TaskPages.Normalize(EditedTask?.Link) ?? None;
+        others = (await Tasks.GetAllAsync()).Where(t => t.Id != (EditedTask?.Id ?? 0)).ToList();
     }
 
-    private string LinkHelp => TaskPages.Normalize(link) switch
-    {
-        null => "Kam hráče pustí dlaždice úkolu, až bude aktivní. Prázdné = zatím bez stránky (dlaždice nejde otevřít).",
-        var l when TaskPages.IsExternal(l) => "Vnější odkaz – otevře se v nové záložce.",
-        var l when TaskPages.Exists(l) => "Stránka úkolu v aplikaci existuje.",
-        _ => "Pozor: taková stránka úkolu v aplikaci (zatím) není. Uložit to jde, ale hráče to pošle na „nenalezeno“.",
-    };
+    private TaskPageInfo? PageOf(string? link) => string.IsNullOrEmpty(link) ? null : TaskPages.Find(link);
+
+    /// <summary>The month's task that already uses this page (a page can belong to only one), or null.</summary>
+    private string? UsedBy(string route) => others.FirstOrDefault(t => TaskPages.SameLink(t.Link, route))?.Name;
+
+    /// <summary>The task's current link when it isn't a page of the catalog (an old or external link): kept as a choice so editing doesn't lose it.</summary>
+    private string? CustomLink => selected != None && PageOf(selected) is null ? selected : null;
+
+    private string Describe(string? link) =>
+        string.IsNullOrEmpty(link) ? "Zatím žádný"
+        : PageOf(link) is { } known ? known.Name
+        : $"Vlastní odkaz: {link}";
+
+    private string SelectedHelp =>
+        PageOf(selected) is { } chosen ? $"Typ: {TaskTypes.Get(chosen.TypeKey).Label} (podle úkolu). Stránka {chosen.Route}."
+        : CustomLink is not null ? "Tahle stránka není v seznamu úkolů v aplikaci. Hráče to pošle na „nenalezeno“, pokud taková stránka neexistuje."
+        : "Který z naprogramovaných úkolů tohle je. Nový úkol se v seznamu objeví po nasazení nové verze aplikace.";
 
     private async Task SaveAsync()
     {
         saving = true;
         try
         {
+            var link = selected == None ? null : selected;
             errors = await Tasks.SaveAsync(new TaskEdit(EditedTask?.Id ?? 0, name ?? "", type ?? "", Schedule.FromLocal(opensAt), link));
             if (errors.Count == 0)
                 Dialog.Close(DialogResult.Ok(true));

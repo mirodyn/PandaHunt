@@ -596,6 +596,39 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("TaskStars");
                 });
 
+            modelBuilder.Entity("PandaHunt.Data.WebHuntProgress", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Phase1DoneAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Phase2DoneAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("Phase3DoneAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RulesSeenAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WrongAnswers")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TaskId", "PlayerId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("WebHuntProgress");
+                });
+
             modelBuilder.Entity("PandaHunt.Data.WebPushDevice", b =>
                 {
                     b.Property<int>("Id")
@@ -781,6 +814,25 @@ namespace PandaHunt.Data.Migrations
                 });
 
             modelBuilder.Entity("PandaHunt.Data.TaskStar", b =>
+                {
+                    b.HasOne("PandaHunt.Data.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PandaHunt.Data.HuntTask", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.WebHuntProgress", b =>
                 {
                     b.HasOne("PandaHunt.Data.Player", "Player")
                         .WithMany()

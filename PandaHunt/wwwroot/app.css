@@ -58,6 +58,11 @@ a {
         margin-bottom: 2rem;
     }
 
+/* No big title (task pages): the card starts closer to the top. */
+.ph-page-compact {
+    padding-top: 1.25rem;
+}
+
 .ph-card {
     width: 100%;
     max-width: 480px;

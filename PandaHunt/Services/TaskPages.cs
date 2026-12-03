@@ -3,21 +3,34 @@ using Microsoft.AspNetCore.Components;
 
 namespace PandaHunt.Services;
 
+/// <summary>One task page of the app: where it is, what it is called and what type of task it is.</summary>
+public sealed record TaskPageInfo(string Route, string Name, string TypeKey);
+
 /// <summary>
-/// The task pages that exist in the app: every routable component in Components/Pages/Tasks.
-/// The admin page offers these addresses when linking a task to its page.
+/// The task pages that exist in the app: every routable component in Components/Pages/Tasks, named by its
+/// <see cref="TaskPageAttribute"/>. The admin page offers these when linking a month's task to its page.
 /// </summary>
 public static class TaskPages
 {
     private const string Namespace = "PandaHunt.Components.Pages.Tasks";
 
-    public static IReadOnlyList<string> Routes { get; } = typeof(TaskPages).Assembly.GetTypes()
+    /// <summary>The catalog, by name. A page without the attribute is listed under its address, as an unknown type.</summary>
+    public static IReadOnlyList<TaskPageInfo> All { get; } = typeof(TaskPages).Assembly.GetTypes()
         .Where(t => t.Namespace == Namespace && typeof(IComponent).IsAssignableFrom(t))
-        .SelectMany(t => t.GetCustomAttributes<RouteAttribute>())
-        .Select(r => r.Template)
-        .Where(template => !template.Contains('{'))
-        .OrderBy(template => template, StringComparer.OrdinalIgnoreCase)
+        .SelectMany(t =>
+        {
+            var info = t.GetCustomAttribute<TaskPageAttribute>();
+            return t.GetCustomAttributes<RouteAttribute>()
+                .Where(r => !r.Template.Contains('{'))
+                .Select(r => new TaskPageInfo(r.Template, info?.Name ?? r.Template, info?.Type ?? TaskTypes.Unknown.Key));
+        })
+        .OrderBy(page => page.Name, StringComparer.CurrentCultureIgnoreCase)
         .ToList();
+
+    public static IReadOnlyList<string> Routes => All.Select(page => page.Route).ToList();
+
+    /// <summary>The catalog entry whose address is this link, or null (no link, an external one, or a page that doesn't exist).</summary>
+    public static TaskPageInfo? Find(string? link) => All.FirstOrDefault(page => SameLink(page.Route, link));
 
     public static bool IsExternal(string link) =>
         link.StartsWith("https://", StringComparison.OrdinalIgnoreCase)

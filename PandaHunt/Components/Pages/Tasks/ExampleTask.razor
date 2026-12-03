@@ -1,10 +1,13 @@
 @page "/lov/ukazka"
+@attribute [TaskPage("Ukázka", "neznamy")]
 @*
     EXAMPLE TASK PAGE – copy this file to start a new task:
       1. Copy it within this folder (Components/Pages/Tasks) and rename it, e.g. Leden.razor.
       2. Change @page to the task's address, e.g. "/lov/leden". Players see the address once the task is
          active, so keep it neutral (no hints in it).
-      3. Rebuild, then in Administrace → Úkoly edit the task and pick that address under "Stránka úkolu".
+      3. Change the @attribute [TaskPage(name, type)] line: the name is what the admin sees in the list of tasks
+         (e.g. "Ethel"), the type is a key from Services/TaskTypes.cs ("web", "venku", "hadanka", "minihra").
+      4. Rebuild, then in Administrace → Úkoly edit a month's task and pick this task under "Úkol".
 
     TaskShell does the rest: the title (= task name), the "back to the hunt" link and access. Players only get
     in once the task is active; before that they see "not found". Admins can always preview.

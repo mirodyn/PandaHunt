@@ -8,53 +8,96 @@
     <p>Ti, kdo už pandu jednou našli.</p>
 
     <div class="ph-fame">
-        @for (var i = 0; i < Winners.Length; i++)
-        {
-            var winner = Winners[i];
-            var photo = FindPhoto(i + 1);
-            <figure class="ph-fame-item">
-                <div class="ph-frame">
-                    <div class="ph-frame-mat">
-                        @if (photo is not null)
-                        {
-                            <img class="ph-frame-photo" src="@Assets[photo]" alt="@($"{winner.Name}, {winner.Year}")" loading="lazy" />
-                        }
-                        else
-                        {
-                            <div class="ph-frame-photo ph-frame-empty" aria-hidden="true">
-                                <img src="@Assets["favicon.svg"]" alt="" />
-                                <span>Fotka bude brzy</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <figcaption>
-                    <span class="ph-display ph-fame-name">@winner.Name</span>
-                    <span class="ph-fame-year">@winner.Year</span>
-                </figcaption>
-            </figure>
-        }
+        @* Each section of text sits next to one winner's photo; the sides alternate, on phones everything stacks. *@
+        <section class="ph-fame-row">
+            <div class="ph-fame-text">
+                <h2 class="ph-display">Trocha historie</h2>
+                <p>Zde vidíte vítěze tří posledních Pandahuntů, při kterých se soutěžilo o skutečnou fyzickou pandu. (Vítku, za tu tvou se omlouvám 😀.)</p>
+                <p>
+                    Historie téhle srandy ale sahá trochu hlouběji. Hledání pandy vždycky souviselo spíš s Hodovou chasou a s hodovými plakáty,
+                    na které jsem ji vždycky schovával. Někdo si všimnul, někdo se o tom doslechl později, někdo o tom možná neví dodnes.
+                    Postupem času mě schovávání obrázku do pozadí plakátů přestalo bavit a začal jsem z toho dělat hru. Málo kdy byla účast
+                    vysoká, vždycky ale aspoň pár lidí hledalo.
+                </p>
+                <p>
+                    Když jsem na hody chodit přestal a následně i přestal dělat plakáty, Pandahunt ztratil svůj tradiční počátek a já myslel,
+                    že už je s ním nadobro konec. Letos jsem se ale rozhodl, že se ho pokusím obnovit trochu ve větším a primárně pro Výrostky.
+                </p>
+            </div>
+            @Winner(Winners[0])
+        </section>
+
+        <section class="ph-fame-row">
+            <div class="ph-fame-text">
+                <h2 class="ph-display">Proč zrovna Panda?</h2>
+                <p>
+                    Popravdě, nemám dobrou odpověď. Kdysi na začátku jsem na narozeninovou oslavu přišel převlečený za pandu a nějakou dobu
+                    se mě tohle označení drželo. Když jsem se poprvé rozhodl na plakát něco schovat, rozhodnutí zkrátka padlo na pandu.
+                    A ta tradice jednoduše zůstala.
+                </p>
+            </div>
+            @Winner(Winners[1])
+        </section>
+
+        <section class="ph-fame-row">
+            <div class="ph-fame-text">
+                <h2 class="ph-display">A proč to vlastně celý dělám?</h2>
+                <p>
+                    Protože, jak jste si za ty roky možná všimli, vymýšlení těchto blbostí mě prostě hrozně baví. A když můžu něco připravit
+                    pro lidi, co mám rád, dělá mi to radost. No a taky proto, protože věřím, že se zase aspoň pár hráčů najde. 🙂
+                </p>
+            </div>
+            @Winner(Winners[2])
+        </section>
     </div>
 </PageShell>
 
 @code {
     // ===== Edit here =====
-    // Winners from left to right. Photos: wwwroot/img/sin-slavy/1.jpg, 2.jpg, 3.jpg
-    // (.jpeg, .png and .webp work too). Until a photo exists, its frame shows a placeholder.
-    private static readonly Winner[] Winners =
+    // The winners in the order they appear on the page, top to bottom (one next to each section of text).
+    // Photo = the number of the file in wwwroot/img/sin-slavy (1.jpg, 2.jpg, 3.jpg; .jpeg, .png and .webp work too).
+    // Until a photo exists, its frame shows a placeholder. To reorder the photos just reorder these lines.
+    private static readonly WinnerEntry[] Winners =
     [
-        new("Tereza Bobálová", "2022"),
-        new("Pelikánovi", "2023"),
-        new("Vít Eliáš", "2024"),
+        new("Vít Eliáš", "2024", 3),
+        new("Pelikánovi", "2023", 2),
+        new("Tereza Bobálová", "2022", 1),
     ];
     // =====================
 
     private static readonly string[] PhotoExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
-    private sealed record Winner(string Name, string Year);
+    private sealed record WinnerEntry(string Name, string Year, int Photo);
 
     private string? FindPhoto(int number) =>
         PhotoExtensions
             .Select(extension => $"img/sin-slavy/{number}{extension}")
             .FirstOrDefault(path => Environment.WebRootFileProvider.GetFileInfo(path).Exists);
+
+    /// <summary>One framed photo with the winner's name and year.</summary>
+    private RenderFragment Winner(WinnerEntry entry) => __builder =>
+    {
+        var photo = FindPhoto(entry.Photo);
+        <figure class="ph-fame-item">
+            <div class="ph-frame">
+                <div class="ph-frame-mat">
+                    @if (photo is not null)
+                    {
+                        <img class="ph-frame-photo" src="@Assets[photo]" alt="@($"{entry.Name}, {entry.Year}")" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="ph-frame-photo ph-frame-empty" aria-hidden="true">
+                            <img src="@Assets["favicon.svg"]" alt="" />
+                            <span>Fotka bude brzy</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <figcaption>
+                <span class="ph-display ph-fame-name">@entry.Name</span>
+                <span class="ph-fame-year">@entry.Year</span>
+            </figcaption>
+        </figure>;
+    };
 }

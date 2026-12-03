@@ -1,7 +1,7 @@
 @* One block of the rules page: a header with an optional icon on the side, then the content
    (text, RuleImage slots...). Sub="true" makes it a smaller subsection (h3) that can sit inside another one. *@
 
-<section class="ph-rule @(Sub ? "ph-rule-sub" : null)">
+<section id="@Id" class="ph-rule @(Sub ? "ph-rule-sub" : null)">
     <div class="ph-rule-head">
         @if (Icon is not null)
         {
@@ -29,6 +29,10 @@
 
     [Parameter]
     public string? IconTitle { get; set; }
+
+    /// <summary>Anchor, so other parts of the page can link to this section (href="#id").</summary>
+    [Parameter]
+    public string? Id { get; set; }
 
     /// <summary>Subsection inside another section: smaller header.</summary>
     [Parameter]

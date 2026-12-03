@@ -1,0 +1,53 @@
+@*
+    A look-alike of a task tile on /lov, for the rules page (not clickable, made-up content).
+    The real one is in Hunt.razor; its styles are scoped to that page, so these have their own (ph-ex-*, app.css).
+*@
+<div class="ph-ex-task @StateClass @(Star is { } s ? $"ph-ex-starred {StarColors.CssClass(s)}" : null)" role="img" aria-label="@AriaLabel">
+    <div class="ph-ex-task-icons">
+        <MudIcon Icon="@TaskTypes.Get(TypeKey).Icon" Class="ph-ex-task-type" />
+        @if (Star is { } color)
+        {
+            <StarIcon Color="color" Class="ph-ex-task-star" />
+        }
+        else
+        {
+            <MudIcon Icon="@(State == "done" ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)" Class="ph-ex-task-state" />
+        }
+    </div>
+    <div class="ph-display ph-ex-task-name">@Name</div>
+    <div class="ph-ex-task-status">@StatusText</div>
+</div>
+
+@code {
+    /// <summary>The task's name on the tile.</summary>
+    [Parameter]
+    public string Name { get; set; } = "Úkol";
+
+    /// <summary>A <see cref="TaskTypes"/> key: picks the icon in the corner.</summary>
+    [Parameter]
+    public string TypeKey { get; set; } = "web";
+
+    /// <summary>"planned" (not open yet), "open" (not solved) or "done".</summary>
+    [Parameter]
+    public string State { get; set; } = "open";
+
+    /// <summary>The star the player holds for this task (the tile takes its colours).</summary>
+    [Parameter]
+    public StarColor? Star { get; set; }
+
+    private string StateClass => State switch
+    {
+        "planned" => "ph-ex-planned",
+        "done" => "ph-ex-done",
+        _ => "",
+    };
+
+    private string StatusText => State switch
+    {
+        "planned" => "Připravujeme",
+        "done" => "Splněno",
+        _ => "Nesplněno",
+    };
+
+    private string AriaLabel => $"Ukázka dlaždice úkolu {Name}: {(Star is { } s ? StarColors.Label(s).ToLower() : StatusText.ToLower())}";
+}

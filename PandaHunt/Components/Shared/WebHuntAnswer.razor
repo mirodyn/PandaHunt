@@ -1,0 +1,86 @@
+@*
+    The answer part of a web hunt phase: input + "Potvrdit", or, when the phase is already solved, a note instead.
+    Without ChildContent it is one text field; a page can bring its own inputs (e.g. the eight boxes of the Ethel task).
+    The inputs aren't bound to Blazor (that would send an event per keystroke): the form reads them on submit,
+    glues the values together and sends them to the shell, which has the page's Check function run on the server.
+*@
+@inject IJSRuntime JS
+
+<div class="ph-wh-answer">
+    @if (Phase.IsDone)
+    {
+        <p class="ph-wh-done">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
+            <span>Tuhle fázi máš splněnou. Můžeš se k ní vracet, třeba jako k nápovědě pro další fáze.</span>
+        </p>
+    }
+    else
+    {
+        <form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+            <div @ref="holder" class="ph-wh-inputs">
+                @if (ChildContent is not null)
+                {
+                    @ChildContent
+                }
+                else
+                {
+                    <input class="ph-wh-input" type="text" inputmode="@InputMode" autocomplete="off" autocapitalize="off"
+                           spellcheck="false" placeholder="@Placeholder" aria-label="@Label" />
+                }
+            </div>
+
+            @if ((localError ?? Phase.Error) is { } error)
+            {
+                <p class="ph-wh-error" role="alert">@error</p>
+            }
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                       FullWidth="true" Disabled="Phase.Busy">
+                Potvrdit
+            </MudButton>
+        </form>
+    }
+</div>
+
+@code {
+    private ElementReference holder;
+    private string? localError;
+
+    [Parameter, EditorRequired]
+    public WebHuntPhase Phase { get; set; } = default!;
+
+    /// <summary>Own inputs (all &lt;input&gt;s inside are read). Empty = one text field.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>For own inputs: how many characters the glued answer must have (else "fill in everything"). 0 = just not empty.</summary>
+    [Parameter]
+    public int ExpectedLength { get; set; }
+
+    [Parameter]
+    public string Label { get; set; } = "Odpověď";
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    /// <summary>"numeric" brings the number keyboard on phones.</summary>
+    [Parameter]
+    public string InputMode { get; set; } = "text";
+
+    private async Task SubmitAsync()
+    {
+        if (Phase.Busy)
+            return;
+
+        var values = await JS.InvokeAsync<string[]>("pandaHuntReadInputs", holder);
+        var answer = string.Concat(values.Select(v => v.Trim()));
+        if (answer.Length == 0 || (ExpectedLength > 0 && answer.Length != ExpectedLength))
+        {
+            localError = ChildContent is null ? "Napiš odpověď." : "Vyplň všechna políčka.";
+            return;
+        }
+
+        localError = null;
+        await Phase.SubmitAsync(answer);
+    }
+}

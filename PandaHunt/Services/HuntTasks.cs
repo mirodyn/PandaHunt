@@ -56,13 +56,15 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
     {
         var name = edit.Name.Trim();
         var link = TaskPages.Normalize(edit.Link);
+        // A task page in the catalog says what type it is, so the two can't disagree.
+        var type = TaskPages.Find(link)?.TypeKey ?? edit.Type;
 
         var errors = new List<string>();
         if (name.Length == 0)
             errors.Add("Vyplň název úkolu.");
         else if (name.Length > HuntTask.MaxNameLength)
             errors.Add($"Název může mít nejvýš {HuntTask.MaxNameLength} znaků.");
-        if (!TaskTypes.Exists(edit.Type))
+        if (!TaskTypes.Exists(type))
             errors.Add("Vyber typ úkolu.");
         if (link is not null)
         {
@@ -87,7 +89,7 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
             HuntTask? task;
             if (edit.Id == 0)
             {
-                task = new HuntTask { Name = name, Type = edit.Type };
+                task = new HuntTask { Name = name, Type = type };
                 db.HuntTasks.Add(task);
             }
             else
@@ -98,7 +100,7 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
             }
 
             task.Name = name;
-            task.Type = edit.Type;
+            task.Type = type;
             task.OpensAt = edit.OpensAt;
             task.Link = link;
             await db.SaveChangesAsync(cancellationToken);

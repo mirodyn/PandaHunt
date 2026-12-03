@@ -1,0 +1,137 @@
+@*
+    The screen after the last phase of a web hunt task: points earned, time, the star the player holds for the task
+    and the task's own leaderboard (finished runs, fastest first). Used by WebHuntShell.
+*@
+
+<section class="ph-wh-finish" aria-labelledby="ph-wh-finish-title">
+    <div class="ph-wh-finish-head">
+        <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Class="ph-wh-finish-trophy" />
+        <h2 id="ph-wh-finish-title" class="ph-display">Hotovo!</h2>
+    </div>
+    <p class="ph-wh-finish-lead">Úkol <strong>@TaskName</strong> je splněný. Panda je spokojená.</p>
+
+    <ul class="ph-wh-tiles">
+        <li class="ph-wh-tile">
+            <span class="ph-wh-tile-kicker">Body</span>
+            <PointsBadge Value="WebHunt.PhasePoints.Sum()" Signed="true" Class="ph-display ph-wh-tile-value" />
+            <span class="ph-wh-tile-note">@string.Join(" + ", WebHunt.PhasePoints)</span>
+        </li>
+        <li class="ph-wh-tile">
+            <span class="ph-wh-tile-kicker">Čas</span>
+            <span class="ph-display ph-wh-tile-value">@(State.Duration is { } d ? WebHunt.FormatDuration(d) : "–")</span>
+            <span class="ph-wh-tile-note">od stisknutí Start</span>
+        </li>
+        <li class="ph-wh-tile @(myStar is { } s ? StarColors.CssClass(s.Color) + " ph-wh-tile-star" : null)">
+            <span class="ph-wh-tile-kicker">Hvězda</span>
+            @if (myStar is { } star)
+            {
+                <span class="ph-display ph-wh-tile-value"><StarIcon Color="star.Color" Class="ph-wh-tile-staricon" /></span>
+                <span class="ph-wh-tile-note">@StarColors.Label(star.Color)</span>
+            }
+            else
+            {
+                <span class="ph-display ph-wh-tile-value">–</span>
+                <span class="ph-wh-tile-note">zatím žádná</span>
+            }
+        </li>
+    </ul>
+
+    <p class="ph-wh-finish-note">
+        @if (myStar is not null)
+        {
+            <text>Za tenhle úkol držíš hvězdu, a to se počítá do žebříčku. Pozor, někdo rychlejší ti ji může vzít.</text>
+        }
+        else
+        {
+            <text>Hvězdy se udělují podle nejkratšího času. Až se udělí, objeví se tady a v žebříčku.</text>
+        }
+        @if (IsPreview)
+        {
+            <br /><em>Náhled pro admina: body ani čas se neuložily.</em>
+        }
+    </p>
+
+    <h3 class="ph-display ph-rule-minor">Pořadí u tohoto úkolu</h3>
+    @if (Results.Count == 0)
+    {
+        <p class="ph-wh-finish-note">Zatím nikdo nedokončil.</p>
+    }
+    else
+    {
+        <ol class="ph-wh-board">
+            @foreach (var row in Rows)
+            {
+                if (row is null)
+                {
+                    <li class="ph-wh-board-gap" aria-hidden="true">…</li>
+                    continue;
+                }
+
+                var rowStar = Holders.FirstOrDefault(h => h.PlayerId == row.PlayerId);
+                <li class="ph-wh-board-row @(row.PlayerId == PlayerId && !IsPreview ? "is-me" : null)">
+                    <span class="ph-display ph-wh-board-rank">@row.Rank.</span>
+                    <span class="ph-wh-board-name">
+                        @row.PlayerName
+                        @if (row.PlayerId == PlayerId && !IsPreview)
+                        {
+                            <span class="ph-wh-board-you">(ty)</span>
+                        }
+                    </span>
+                    @if (rowStar is not null)
+                    {
+                        <StarIcon Color="rowStar.Color" Class="ph-wh-board-star" />
+                    }
+                    <span class="ph-display ph-wh-board-time">@WebHunt.FormatDuration(row.Duration)</span>
+                </li>
+            }
+        </ol>
+        <p class="ph-wh-finish-note">Celkem dokončeno: @Results.Count</p>
+    }
+
+    <div class="ph-wh-finish-actions">
+        <MudButton Href="/zebricek" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Leaderboard">Celkový žebříček</MudButton>
+    </div>
+</section>
+
+@code {
+    private const int Shown = 10;
+
+    [Parameter, EditorRequired]
+    public string TaskName { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public WebHuntState State { get; set; } = WebHuntState.None;
+
+    [Parameter]
+    public IReadOnlyList<WebHuntResult> Results { get; set; } = [];
+
+    /// <summary>Who holds this task's stars right now.</summary>
+    [Parameter]
+    public IReadOnlyList<StarHolder> Holders { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string PlayerId { get; set; } = "";
+
+    /// <summary>An admin is trying the task out: nothing was saved, so the player isn't in the list.</summary>
+    [Parameter]
+    public bool IsPreview { get; set; }
+
+    private StarHolder? myStar => IsPreview ? null : Holders.FirstOrDefault(h => h.PlayerId == PlayerId);
+
+    /// <summary>The first few rows, and the player's own row (after a gap) if they're further down. A null is the gap.</summary>
+    private IEnumerable<WebHuntResult?> Rows
+    {
+        get
+        {
+            foreach (var row in Results.Take(Shown))
+                yield return row;
+
+            if (!IsPreview && Results.FirstOrDefault(r => r.PlayerId == PlayerId) is { } mine && mine.Rank > Shown)
+            {
+                if (mine.Rank > Shown + 1)
+                    yield return null;
+                yield return mine;
+            }
+        }
+    }
+}

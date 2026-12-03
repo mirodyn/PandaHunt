@@ -1,0 +1,27 @@
+@* The rules of a web hunt task in a popup: shown the first time a player opens such a task, and again from its "Pravidla" button. *@
+
+<MudDialog Class="ph-wh-rules-dialog">
+    <TitleContent>
+        <div class="ph-display ph-wh-rules-title">
+            <MudIcon Icon="@TaskTypes.Get("web").Icon" />
+            Pravidla: @TaskTypes.Get("web").Label
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <TaskRules TypeKey="web" />
+        <h3 class="ph-display ph-rule-minor">Start a čas</h3>
+        <p class="ph-wh-rules-text">
+            Úkol se spouští tlačítkem <strong>Start</strong>. V tu chvíli se uloží čas a od něj se počítá doba řešení.
+            Další fáze se otevře, až vyřešíš tu předchozí. K vyřešeným fázím se můžeš kdykoliv vrátit.
+            Tohle okno najdeš pod tlačítkem <strong>Pravidla</strong>.
+        </p>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="() => Dialog.Close()">Rozumím</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+}

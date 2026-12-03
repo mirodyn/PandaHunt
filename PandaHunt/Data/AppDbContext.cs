@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
     public DbSet<TaskStar> TaskStars => Set<TaskStar>();
 
+    public DbSet<WebHuntProgress> WebHuntProgress => Set<WebHuntProgress>();
+
     public DbSet<FloorCode> FloorCodes => Set<FloorCode>();
 
     public DbSet<FloorCodeClaim> FloorCodeClaims => Set<FloorCodeClaim>();
@@ -136,6 +138,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             star.HasOne(s => s.Player)
                 .WithMany()
                 .HasForeignKey(s => s.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<WebHuntProgress>(progress =>
+        {
+            progress.HasKey(p => new { p.TaskId, p.PlayerId });
+            progress.HasOne(p => p.Task)
+                .WithMany()
+                .HasForeignKey(p => p.TaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+            progress.HasOne(p => p.Player)
+                .WithMany()
+                .HasForeignKey(p => p.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

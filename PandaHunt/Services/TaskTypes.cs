@@ -5,8 +5,8 @@ namespace PandaHunt.Services;
 public sealed record TaskType(string Key, string Label, string Icon);
 
 /// <summary>
-/// Kinds of tasks, each with its own icon. Apart from <see cref="Unknown"/> these are placeholders until
-/// the real types are decided: add, rename or re-icon them here. The key is what's stored in the database,
+/// Kinds of tasks, each with its own icon: the four types of the hunt (rules text in Components/Rules/TaskRules.razor)
+/// plus <see cref="Unknown"/> for tasks whose type isn't chosen yet. The key is what's stored in the database,
 /// so keep a key once tasks use it (changing the label or icon is always fine).
 /// Icons: https://mudblazor.com/features/icons
 /// </summary>
@@ -18,11 +18,10 @@ public static class TaskTypes
     public static readonly IReadOnlyList<TaskType> All =
     [
         Unknown,
-        new("sifra", "Šifra", Icons.Material.Filled.Key),
-        new("teren", "V terénu", Icons.Material.Filled.Hiking),
-        new("kviz", "Kvíz", Icons.Material.Filled.Lightbulb),
-        new("foto", "Fotoúkol", Icons.Material.Filled.PhotoCamera),
-        new("jine", "Jiné", Icons.Material.Filled.Star),
+        new("web", "Webový lov", Icons.Material.Filled.Language),
+        new("venku", "Venkovní lov", Icons.Material.Filled.Hiking),
+        new("hadanka", "Hádanka", Icons.Material.Filled.Psychology),
+        new("minihra", "Minihra", Icons.Material.Filled.SportsEsports),
     ];
 
     public static bool Exists(string? key) => All.Any(t => t.Key == key);

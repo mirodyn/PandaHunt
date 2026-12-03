@@ -24,14 +24,14 @@ else if (!CanSee)
 else
 {
     <PageTitle>@Title · PandaHunt IV</PageTitle>
-    <PageShell Title="@Title" Wide="Wide" BackHref="/lov" BackText="Zpět na lov">
+    <PageShell Title="@Title" Wide="Wide" BackHref="/lov" BackText="Zpět na lov" ShowTitle="false" ShowHeading="ShowHeading" CardClass="ph-card-task">
         @if (AdminNote is { } note)
         {
             <p class="ph-banner">@note</p>
         }
         @ChildContent?.Invoke(taskContext)
         @* The same rules text as on /pravidla, folded away. *@
-        @if (TaskRules.HasRules(HuntTask?.Type))
+        @if (ShowRules && TaskRules.HasRules(HuntTask?.Type))
         {
             var type = TaskTypes.Get(HuntTask!.Type);
             <MudExpansionPanels Class="mt-6" Elevation="0">
@@ -54,6 +54,14 @@ else
     /// <summary>Wider card, for tasks that need room.</summary>
     [Parameter]
     public bool Wide { get; set; }
+
+    /// <summary>The task's name as a heading above the content. Off for pages that draw their own title line (web hunt).</summary>
+    [Parameter]
+    public bool ShowHeading { get; set; } = true;
+
+    /// <summary>The folded "Pravidla: ..." panel under the task. Off for pages that bring their own rules button.</summary>
+    [Parameter]
+    public bool ShowRules { get; set; } = true;
 
     private TaskContext? taskContext;
     private bool isAdmin;
@@ -84,6 +92,6 @@ else
         var huntTask = await Tasks.FindByLinkAsync("/" + Uri.UnescapeDataString(relative));
         var done = huntTask is not null && (await Tasks.GetCompletedTaskIdsAsync(playerId)).Contains(huntTask.Id);
 
-        taskContext = new TaskContext(Tasks, huntTask, playerId, done);
+        taskContext = new TaskContext(Tasks, huntTask, playerId, done, isAdmin);
     }
 }

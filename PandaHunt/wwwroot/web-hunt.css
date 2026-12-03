@@ -1,0 +1,594 @@
+/*
+    The web hunt task pages (Components/Shared/WebHuntShell, WebHuntAnswer, WebHuntFinish, WebHuntRulesDialog).
+    Global on purpose: the task pages put their own content into the shell, and scoped styles wouldn't reach it.
+    The star colours (--star-rim, --star-body, ...) come from the ph-star-gold / -silver / -bronze classes in app.css.
+*/
+
+.ph-wh {
+    margin-top: 0.5rem;
+}
+
+/* ---------- Task card: as little vertical space as possible, so a task fits on a phone screen ---------- */
+
+.ph-card-task {
+    padding: 1rem 1.25rem 0.5rem;
+}
+
+    .ph-card-task .ph-card-footer {
+        margin-top: 0.6rem;
+        padding-top: 0.2rem;
+    }
+
+/* ---------- Header row: task name on the left, running time and the "Pravidla" button on the right ---------- */
+
+.ph-wh-head {
+    align-items: center;
+    margin: 0 0 0.6rem;
+}
+
+    .ph-wh-head .ph-page-title {
+        font-size: 2.4rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+.ph-wh-head-end {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ph-wh-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.ph-wh-clock-time {
+    font-size: 1.7rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ph-wh-banner {
+    margin: 0 0 0.6rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8rem;
+}
+
+/* ---------- The three phases as steps: always one row of three, small ---------- */
+
+.ph-wh-steps {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+    .ph-wh-steps > li {
+        display: flex;
+    }
+
+.ph-wh-step {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.3rem 0.5rem;
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .ph-wh-step:not(:disabled):hover,
+    .ph-wh-step:focus-visible {
+        transform: translate(-1px, -1px);
+        box-shadow: 3px 3px 0 #000;
+        outline: none;
+    }
+
+    /* Solved: inverted, with a check. */
+    .ph-wh-step.is-done {
+        background: #000;
+        color: #fff;
+    }
+
+        .ph-wh-step.is-done:not(:disabled):hover {
+            box-shadow: 3px 3px 0 #9e9e9e;
+        }
+
+    /* Not open yet: dashed and grey, like a planned task tile. */
+    .ph-wh-step.is-locked {
+        border-style: dashed;
+        border-color: #9e9e9e;
+        color: #9e9e9e;
+        cursor: not-allowed;
+    }
+
+    /* The one on screen. */
+    .ph-wh-step.is-viewed {
+        box-shadow: 0 3px 0 #000;
+    }
+
+        .ph-wh-step.is-viewed.is-done {
+            box-shadow: 0 3px 0 #9e9e9e;
+        }
+
+.ph-wh-step-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+    .ph-wh-step-num .mud-icon-root {
+        font-size: 1rem;
+    }
+
+.ph-wh-step-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.ph-wh-step-name {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ph-wh-step-text .ph-wh-step-pts {
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 1.15rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* ---------- Start ---------- */
+
+.ph-wh-start {
+    margin-top: 0.5rem;
+    padding: 1rem 1.1rem 1.1rem;
+    border: 3px solid #000;
+}
+
+    .ph-wh-start p {
+        margin: 0 0 1rem;
+        line-height: 1.45;
+    }
+
+/* ---------- A phase on screen ---------- */
+
+.ph-wh-phase {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    align-items: stretch;
+}
+
+/*
+    Fill mode (a phase is on screen; WebHuntShell adds .ph-wh-fill): the page is exactly as tall as the screen and nothing
+    scrolls. From top to bottom: header, steps, the STAGE (the picture; takes all the space that is left) and the answer
+    + confirm button pinned at the bottom, then the "back" footer. The notification banner (if the player has it) keeps its
+    height, the page gets the rest. If even the minimum sizes don't fit (very short phones), the task area scrolls by
+    itself and the footer stays in place.
+    On really short screens (landscape phones, under 30rem = 480px high) there is no room for that: the page then scrolls
+    as usual and the picture has a fixed, sensible size.
+*/
+.ph-wh-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.ph-wh-picture {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 70vh;
+    border: 3px solid #000;
+}
+
+@media (min-height: 30rem) {
+    body:has(.ph-wh-fill) {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+    }
+
+    .ph-page-compact:has(.ph-wh-fill) {
+        flex: 1 1 0;
+        min-height: 0;
+        box-sizing: border-box;
+    }
+
+        .ph-page-compact:has(.ph-wh-fill) .ph-card-task {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+    .ph-wh-fill {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+        .ph-wh-fill > .ph-wh-phase {
+            flex: 1 0 auto;
+        }
+
+    /*
+        The stage is a size container: the picture inside is sized with cqw/cqh (the stage's own width/height), which works
+        however the stage got its height. It never gets smaller than 6rem, and a picture is never enlarged beyond its own size.
+    */
+    .ph-wh-fill .ph-wh-stage {
+        flex: 1 1 0;
+        min-height: 6rem;
+        container-type: size;
+    }
+
+    .ph-wh-fill .ph-wh-picture {
+        max-width: 100cqw;
+        max-height: 100cqh;
+    }
+}
+
+/*
+    While a task phase is on screen, the loud orange "no notifications" strip (NotificationNudge) shrinks to a slim one:
+    its long text alone would take a third of a phone screen. The title and the button stay, so it still nudges.
+*/
+body:has(.ph-wh-fill) .ph-nudge {
+    gap: 0.5rem;
+    padding: 0.3rem 0.6rem;
+    border-bottom-width: 2px;
+}
+
+    body:has(.ph-wh-fill) .ph-nudge .ph-nudge-text span {
+        display: none;
+    }
+
+    body:has(.ph-wh-fill) .ph-nudge .ph-nudge-text strong {
+        font-size: 1.05rem;
+    }
+
+    body:has(.ph-wh-fill) .ph-nudge .ph-nudge-icon {
+        width: 1.4rem;
+        height: 1.4rem;
+        font-size: 1.4rem;
+    }
+
+    body:has(.ph-wh-fill) .ph-nudge .ph-nudge-button {
+        padding: 0.2rem 0.6rem;
+        border-width: 2px;
+        font-size: 0.75rem;
+    }
+
+.ph-wh-answer {
+    margin-top: 0;
+}
+
+.ph-wh-inputs {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.6rem;
+}
+
+.ph-wh-input {
+    width: 100%;
+    max-width: 20rem;
+    padding: 0.2rem 0.8rem;
+    border: 3px solid #000;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 1.9rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+}
+
+    .ph-wh-input:focus {
+        outline: 3px solid #000;
+        outline-offset: 2px;
+    }
+
+.ph-wh-error {
+    margin: 0 0 0.6rem;
+    padding: 0.35rem 0.8rem;
+    border: 2px solid #000;
+    border-left-width: 8px;
+    font-weight: 700;
+}
+
+.ph-wh-done {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    background: #000;
+    color: #fff;
+}
+
+/* A few big boxes for a short answer, like the entry code (.ph-code in app.css, behaviour in code-boxes.js), but lower. */
+.ph-wh-code {
+    gap: 0.5rem;
+    margin-top: 0;
+}
+
+    .ph-wh-code .ph-code-box {
+        flex: 0 1 3.4rem;
+        height: 3.6rem;
+        font-size: 2.3rem;
+    }
+
+/* ---------- Rules popup ---------- */
+
+.ph-wh-rules-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.ph-wh-rules-text {
+    margin: 0 0 0.5rem;
+    line-height: 1.45;
+}
+
+/* ---------- Result screen ---------- */
+
+.ph-wh-finish-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+    .ph-wh-finish-head h2 {
+        margin: 0;
+        font-size: 3rem;
+        line-height: 1;
+    }
+
+    .ph-wh-finish-head .ph-wh-finish-trophy {
+        width: 3rem;
+        height: 3rem;
+        animation: ph-wh-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+@keyframes ph-wh-pop {
+    from {
+        transform: scale(0.2) rotate(-25deg);
+        opacity: 0;
+    }
+}
+
+.ph-wh-finish-lead {
+    margin: 0.4rem 0 1rem;
+    font-size: 1.1rem;
+}
+
+.ph-wh-tiles {
+    list-style: none;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.ph-wh-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.7rem 0.5rem;
+    border: 3px solid #000;
+    text-align: center;
+}
+
+.ph-wh-tile-kicker {
+    color: #555;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.ph-wh-tile .ph-wh-tile-value {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.ph-wh-tile-note {
+    color: #555;
+    font-size: 0.8rem;
+}
+
+/* Holding a star: the tile takes its colours (a sticker star on it, like on /lov). */
+.ph-wh-tile-star {
+    background: var(--star-body);
+    border-color: var(--star-rim);
+    color: var(--star-number);
+}
+
+    .ph-wh-tile-star .ph-wh-tile-kicker,
+    .ph-wh-tile-star .ph-wh-tile-note {
+        color: var(--star-number);
+    }
+
+    .ph-wh-tile-star .ph-wh-tile-staricon {
+        --star-body: var(--star-shine);
+    }
+
+.ph-wh-finish-note {
+    margin: 0 0 1rem;
+    color: #333;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.ph-wh-board {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    border: 3px solid #000;
+}
+
+.ph-wh-board-row,
+.ph-wh-board-gap {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.35rem 0.8rem;
+    border-bottom: 1px solid #ccc;
+}
+
+    .ph-wh-board-row:last-child {
+        border-bottom: 0;
+    }
+
+    .ph-wh-board-row.is-me {
+        background: #000;
+        color: #fff;
+    }
+
+.ph-wh-board-gap {
+    justify-content: center;
+    color: #777;
+}
+
+.ph-wh-board-rank {
+    flex: none;
+    width: 2.2rem;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.ph-wh-board-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ph-wh-board-you {
+    margin-left: 0.25rem;
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+.ph-wh-board-time {
+    flex: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ph-wh-board-row .ph-wh-board-star {
+    font-size: 1rem;
+}
+
+.ph-wh-finish-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+@media (max-width: 600px) {
+    /* Phones: the card nearly fills the screen and the shadow is smaller. */
+    .ph-page-compact {
+        padding: 0.5rem 0.4rem 0.75rem;
+    }
+
+    .ph-card-task {
+        padding: 0.6rem 0.7rem 0.25rem;
+        box-shadow: 4px 4px 0 #000;
+    }
+
+    .ph-wh-head {
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+    }
+
+        .ph-wh-head .ph-page-title {
+            font-size: 1.9rem;
+        }
+
+    .ph-wh-head-end {
+        gap: 0.4rem;
+    }
+
+    .ph-wh-clock-time {
+        font-size: 1.4rem;
+    }
+
+    /* The step names are left to screen readers: the numbers and the points say it. */
+    .ph-wh-step {
+        gap: 0.3rem;
+        padding: 0.25rem 0.3rem;
+    }
+
+    .ph-wh-step-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .ph-wh-code .ph-code-box {
+        flex-basis: 3rem;
+        height: 3.1rem;
+        font-size: 2rem;
+    }
+
+    .ph-wh-input {
+        font-size: 1.6rem;
+        padding: 0.05rem 0.6rem;
+    }
+
+    .ph-wh-error {
+        margin-bottom: 0.4rem;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.9rem;
+    }
+
+    .ph-wh-tiles {
+        gap: 0.5rem;
+    }
+
+    .ph-wh-tile .ph-wh-tile-value {
+        font-size: 2.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ph-wh-finish-head .ph-wh-finish-trophy {
+        animation: none;
+    }
+}

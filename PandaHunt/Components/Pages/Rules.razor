@@ -3,27 +3,48 @@
 
 <PageTitle>Pravidla · PandaHunt IV</PageTitle>
 
-@* Layout only, no real text yet. The text of each block lives in Components/Rules (the task-type texts in
-   TaskRules.razor, which task pages show too), so edit it there, not here. Images: drop files into
-   wwwroot/img/rules/ and set Src on the RuleImage slots. *@
+@* The text of each block lives in Components/Rules (the task-type texts in TaskRules.razor, which task pages
+   show too), so edit it there, not here. Example images are look-alike tiles (ExampleTaskTile, ExampleBonusTile);
+   a real picture goes into wwwroot/img/rules/ and onto a <RuleImage Src="..."> slot. *@
 <PageShell Title="Pravidla" Wide="true" BackHref="/lov" BackText="Zpět na lov">
 
-    <RuleSection Title="Jak získat body">
+    <RulesIntro />
+
+    <RuleSection Title="Body" Id="body" Icon="@Icons.Material.Filled.EmojiEvents" IconTitle="Body">
         <RulesPoints />
-        <RuleSection Title="Hvězdy" Sub="true" Icon="@Icons.Material.Filled.Star" IconTitle="Hvězdy">
-            <RulesStars />
+        <RuleSection Title="Bonusové akce" Sub="true" Icon="@Icons.Material.Filled.LocationOn" IconTitle="Bonusová akce">
+            <RulesBonusEvents />
         </RuleSection>
+    </RuleSection>
+
+    <RuleSection Title="Hvězdy" Id="hvezdy" Icon="@Icons.Material.Filled.Star" IconTitle="Hvězdy">
+        <RulesStars />
+    </RuleSection>
+
+    <RuleSection Title="Typy úkolů" Id="typy-ukolu" Icon="@Icons.Material.Filled.Category" IconTitle="Typy úkolů">
+        <p>
+            Každý z úkolů spadá do jedné ze čtyř kategorií. Liší se způsobem řešení i tím, jak se rozdělují hvězdy.
+        </p>
+        <ul class="ph-type-cards">
+            @foreach (var key in TaskRules.Types)
+            {
+                var type = TaskTypes.Get(key);
+                <li>
+                    <a class="ph-type-card" href="/pravidla#typ-@key">
+                        <MudIcon Icon="@type.Icon" Class="ph-type-card-icon" />
+                        <span class="ph-display ph-type-card-name">@type.Label</span>
+                        <span class="ph-type-card-text">@TaskRules.Summary(key)</span>
+                    </a>
+                </li>
+            }
+        </ul>
     </RuleSection>
 
     @foreach (var key in TaskRules.Types)
     {
         var type = TaskTypes.Get(key);
-        <RuleSection Title="@type.Label" Icon="@type.Icon" IconTitle="@type.Label">
+        <RuleSection Title="@type.Label" Id="@("typ-" + key)" Icon="@type.Icon" IconTitle="@type.Label">
             <TaskRules TypeKey="@key" />
         </RuleSection>
     }
-
-    <RuleSection Title="Bonusové akce" Icon="@Icons.Material.Filled.LocationOn" IconTitle="Bonusová akce">
-        <RulesBonusEvents />
-    </RuleSection>
 </PageShell>

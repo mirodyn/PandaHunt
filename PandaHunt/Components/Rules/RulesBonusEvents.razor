@@ -1,8 +1,37 @@
-@* Rules text: bonus events. Used on /pravidla only. TODO: real text and images. *@
+@* Rules text: bonus events (and the other ways to a bonus point). Used on /pravidla only. *@
 
-<RuleImage Hint="Mapa / ukázka bonusové akce" />
-<p>…</p>
-<div class="ph-rule-images">
-    <RuleImage Hint="Tlačítko „Jsem tady“" Ratio="4 / 3" />
-    <RuleImage Hint="Dlaždice na /lov" Ratio="4 / 3" />
+<p>
+    Kromě hlavních úkolů můžeš čas od času získat nějaký ten bod i za tzv. <strong>bonusové akce</strong>.
+    Při nich nemusíš plnit žádný úkol, stačí být <strong>ve správný čas na správném místě</strong>. Třeba na pivě na sokecu :).
+    Svou přítomnost pak potvrdíš tady na stránce.
+</p>
+
+<figure class="ph-ex">
+    <ExampleBonusTile Name="Pivo na sokecu" When="Dnes 18:00 – 21:00" Points="2" />
+    <ExampleBonusTile Live="true" Name="Pivo na sokecu" When="Končí dnes 21:00" Points="2" />
+    <figcaption class="ph-ex-caption">
+        Bonusová akce se objeví nad úkoly na stránce Lov. Nejdřív jako „chystá se“, ve chvíli, kdy začne, dlaždice zčerná a začne blikat.
+    </figcaption>
+</figure>
+
+<ul class="ph-facts">
+    <li class="ph-fact">
+        <MudIcon Icon="@Icons.Material.Filled.Schedule" Class="ph-fact-icon" />
+        <div>Body jde vyzvednout jen po dobu, kdy akce probíhá. Pak už je pozdě.</div>
+    </li>
+    <li class="ph-fact">
+        <MudIcon Icon="@Icons.Material.Filled.MyLocation" Class="ph-fact-icon" />
+        <div>
+            Přijď na místo (do vyznačeného okruhu), klepni na tlačítko a povol telefonu zjistit polohu.
+            Každou akci můžeš vyzvednout jen jednou.
+        </div>
+    </li>
+</ul>
+
+<div class="ph-ex ph-ex-button" aria-hidden="true">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" tabindex="-1">Jsem tady – vyzvednout body</MudButton>
+    <div class="ph-ex-caption">Tohle tlačítko najdeš na stránce akce.</div>
 </div>
+
+<h3 class="ph-display ph-rule-minor">Další možnosti</h3>
+<p>A <em>možná</em> budou existovat i další cesty, jak v průběhu roku narazit na nějaký ten bonusový bod.</p>

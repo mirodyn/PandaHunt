@@ -1,48 +1,130 @@
 @*
     The rules text of ONE task type. This is the single source: /pravidla shows it in the type's section
-    and every task page of that type can show the very same thing (TaskShell does it automatically).
-    Edit the text of a type in its own block below. Keys are the TaskTypes keys, so when the three real
-    types are in TaskTypes.cs, rename the keys here too. HasRules says which types have rules to show.
+    and every task page of that type shows the very same thing (TaskShell does it automatically).
+    Edit the text of a type in its own block below. Keys are the TaskTypes keys. Types says which types
+    have rules (and so a section on /pravidla), in page order.
+    Shared look: .ph-facts / .ph-fact (a list with an icon per line), .ph-rank (the order that decides the stars) in app.css.
 *@
 
+<div class="ph-rules-text">
 @switch (TypeKey)
 {
-    case "sifra":
-        <RuleImage Hint="Hlavní obrázek typu 1" />
-        <p>…</p>
-        <div class="ph-rule-images">
-            <RuleImage Hint="Příklad 1" Ratio="4 / 3" />
-            <RuleImage Hint="Příklad 2" Ratio="4 / 3" />
-            <RuleImage Hint="Jak se dávají hvězdy" Ratio="4 / 3" />
-        </div>
+    case "web":
+        <p class="ph-rule-lead">Odehrává se pouze online. Pro jeho řešení nemusíš opustit teplo domova.</p>
+        <ul class="ph-facts">
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" Class="ph-fact-icon" />
+                <div>Telefon bude stačit, ale počítač může být docela výhoda.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Download" Class="ph-fact-icon" />
+                <div>Nikdy nebude nutné nic instalovat do telefonu ani počítače. Může být potřeba něco stáhnout (z této stránky) nebo použít nějaký online nástroj.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Psychology" Class="ph-fact-icon" />
+                <div>Úkoly jsou záměrně složité. Google ani AI používat není zakázáno, ale AI ti asi moc nepomůže.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.SpeakerNotesOff" Class="ph-fact-icon" />
+                <div>Nebudou k dispozici žádné nápovědy.</div>
+            </li>
+        </ul>
+        <h3 class="ph-display ph-rule-minor">Fáze a body</h3>
+        <p>Úkol je vždy rozdělený do tří fází a za každou dostaneš body:</p>
+        <RulePhases />
+        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
+        <p>Pro udělení hvězdy je potřeba splnit všechny tři fáze. Pak rozhoduje <strong>nejkratší doba řešení</strong> (počítáno od prvního spuštění úkolu).</p>
         break;
 
-    case "teren":
-        <RuleImage Hint="Hlavní obrázek typu 2" />
-        <p>…</p>
-        <div class="ph-rule-images">
-            <RuleImage Hint="Příklad 1" Ratio="4 / 3" />
-            <RuleImage Hint="Příklad 2" Ratio="4 / 3" />
-            <RuleImage Hint="Jak se dávají hvězdy" Ratio="4 / 3" />
-        </div>
+    case "venku":
+        <p class="ph-rule-lead">Odehrává se venku, vždy jen na veřejně přístupných místech.</p>
+        <ul class="ph-facts">
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.PinDrop" Class="ph-fact-icon" />
+                <div>Pro zahájení bude nejprve potřeba přijít na konkrétní lokalitu. Stránka se u toho zeptá na tvoji polohu.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.QrCode2" Class="ph-fact-icon" />
+                <div>Budeš hledat QR kódy nebo odpovědi na otázky související s lokalitou.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Map" Class="ph-fact-icon" />
+                <div>Každý úkol má vytyčenou herní oblast.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Timelapse" Class="ph-fact-icon" />
+                <div>Před spuštěním uvidíš odhad časové náročnosti, případně vzdáleností, které bude nutné překonat.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.SpeakerNotesOff" Class="ph-fact-icon" />
+                <div>Nebudou k dispozici žádné nápovědy.</div>
+            </li>
+        </ul>
+        <h3 class="ph-display ph-rule-minor">Fáze a body</h3>
+        <p>Úkol je vždy rozdělený do tří fází a za každou dostaneš body:</p>
+        <RulePhases />
+        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
+        <p>Pro udělení hvězdy je potřeba splnit všechny tři fáze. Pak rozhoduje <strong>nejkratší doba řešení</strong> (počítáno od prvního spuštění úkolu).</p>
         break;
 
-    case "kviz":
-        <RuleImage Hint="Hlavní obrázek typu 3" />
-        <p>…</p>
-        <div class="ph-rule-images">
-            <RuleImage Hint="Příklad 1" Ratio="4 / 3" />
-            <RuleImage Hint="Příklad 2" Ratio="4 / 3" />
-            <RuleImage Hint="Jak se dávají hvězdy" Ratio="4 / 3" />
-        </div>
+    case "hadanka":
+        <p class="ph-rule-lead">Odehrává se pouze na této stránce. Bude potřeba zapojit mozek.</p>
+        <ul class="ph-facts">
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="ph-fact-icon" />
+                <div>Internet ani AI ti příliš nepomůžou.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="ph-fact-icon" />
+                <div>Vždy existuje pouze jedno správné řešení.</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Class="ph-fact-icon" />
+                <div>K dispozici jsou <strong>tři nápovědy</strong>. Každá ale bude stát určitý počet bodů z tvého potenciálního zisku.</div>
+            </li>
+        </ul>
+        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
+        <p>Hvězdy se udělují pouze těm, kdo hádanku vyřešili. O pořadí rozhodují postupně tato kritéria:</p>
+        <ol class="ph-rank">
+            <li>nejméně využitých nápověd,</li>
+            <li>nejméně pokusů,</li>
+            <li>nejkratší čas (počítáno od prvního spuštění úkolu).</li>
+        </ol>
+        break;
+
+    case "minihra":
+        <p class="ph-rule-lead">Každá minihra má vlastní pravidla, najdeš je přímo u ní.</p>
+        <ul class="ph-facts">
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Scoreboard" Class="ph-fact-icon" />
+                <div>Hraním získáváš skóre a podle něj se přidělují body (nejvýš 10).</div>
+            </li>
+            <li class="ph-fact">
+                <MudIcon Icon="@Icons.Material.Filled.Replay" Class="ph-fact-icon" />
+                <div>Můžeš hrát opakovaně, i když už máš 10 bodů.</div>
+            </li>
+        </ul>
+        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
+        <p>O hvězdách rozhoduje <strong>nejvyšší dosažené skóre</strong>.</p>
         break;
 }
+</div>
 
 @code {
     /// <summary>The types that have rules (and so a section on /pravidla), in page order.</summary>
-    public static readonly IReadOnlyList<string> Types = ["sifra", "teren", "kviz"];
+    public static readonly IReadOnlyList<string> Types = ["web", "venku", "hadanka", "minihra"];
 
     public static bool HasRules(string? key) => key is not null && Types.Contains(key);
+
+    /// <summary>One-line summary of each type, for the overview on /pravidla.</summary>
+    public static string Summary(string key) => key switch
+    {
+        "web" => "Online, z domova. Tři fáze, hvězdy podle času.",
+        "venku" => "Venku na místě. Tři fáze, hvězdy podle času.",
+        "hadanka" => "Jedno řešení, nápovědy za body.",
+        "minihra" => "Skóre a opakování, hvězdy podle nejlepšího skóre.",
+        _ => "",
+    };
 
     [Parameter, EditorRequired]
     public string? TypeKey { get; set; }

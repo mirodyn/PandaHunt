@@ -1,0 +1,48 @@
+@*
+    A look-alike of the bonus-event tile on /lov, for the rules page (not clickable, made-up content).
+    The real one is in Hunt.razor; its styles are scoped to that page, so these have their own (ph-ex-*, app.css).
+*@
+<div class="ph-ex-bonus @(Live ? "ph-ex-bonus-live" : null)" role="img" aria-label="@AriaLabel">
+    <MudIcon Icon="@(Claimed ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.LocationOn)" Class="ph-ex-bonus-icon" />
+    <div class="ph-ex-bonus-text">
+        <div class="ph-ex-kicker">
+            @if (Live)
+            {
+                <span class="ph-ex-dot" aria-hidden="true"></span>
+            }
+            @(Live ? "Probíhá bonusová akce" : "Chystá se bonusová akce")
+        </div>
+        <div class="ph-display ph-ex-bonus-name">@Name</div>
+        <div class="ph-ex-when">@When</div>
+    </div>
+    <div class="ph-ex-bonus-side">
+        @if (Claimed)
+        {
+            <span class="ph-ex-claimed">Body máš</span>
+        }
+        else
+        {
+            <PointsBadge Value="@Points" Signed="true" Class="ph-display" />
+        }
+        <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Class="ph-ex-go" />
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool Live { get; set; }
+
+    [Parameter]
+    public bool Claimed { get; set; }
+
+    [Parameter]
+    public string Name { get; set; } = "Pivo na sokecu";
+
+    [Parameter]
+    public string When { get; set; } = "";
+
+    [Parameter]
+    public int Points { get; set; } = 2;
+
+    private string AriaLabel => $"Ukázka: {(Live ? "probíhá" : "chystá se")} bonusová akce {Name}";
+}

@@ -91,6 +91,7 @@ builder.Services.AddSingleton<PandaFeeding>();
 builder.Services.AddSingleton<PandaPestering>();
 builder.Services.AddSingleton<BonusEvents>();
 builder.Services.AddSingleton<FloorCodes>();
+builder.Services.AddSingleton<WebHunt>();
 builder.Services.AddSingleton<AppReset>();
 
 // Notifications: e-mail, browser push (Web Push) and, later, SMS. Add a channel = one more INotificationChannel.
@@ -140,6 +141,7 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapAccountEndpoints();
 app.MapFloorCodeEndpoints();
+app.MapTaskFileEndpoints();
 
 app.Run();
 

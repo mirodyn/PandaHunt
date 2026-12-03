@@ -1,0 +1,95 @@
+@page "/lov/web-1"
+@attribute [TaskPage("Ethel", "web")]
+@*
+    TASK "ETHEL" (web hunt, three phases). The design is in Tasks/Ethel/ethel.md.
+    The address is neutral on purpose (players see it): to use the task, build, then in Administrace → Úkoly pick a month's task,
+    set its type to "Webový lov" and its page to /lov/web-1. Until then only admins can open it (as a try-out that saves nothing).
+
+    The framework (Start button, steps, rules popup, results) is WebHuntShell; this page only brings the content of the three
+    phases and the answers. The answers live in Check below, which runs on the server: they never reach the browser.
+    The pictures and the MP3 are not in wwwroot but in TaskAssets/web-1, served after a check by Services/TaskFiles.cs
+    (a file opens with its phase). The cat is a sprite sheet made by Tasks/Ethel/make-assets.py; see Ethel.razor.css for the timing.
+*@
+
+<TaskShell Context="task" Wide="true" ShowRules="false" ShowHeading="false">
+    <WebHuntShell Info="task" Check="Check">
+        <Phase Context="phase">
+            @switch (phase.Number)
+            {
+                case 1:
+                    <div class="ph-wh-stage"><img class="ph-wh-picture" src="@TaskFiles.Url(SetKey, "p1.jpg")" alt="Obrázek k úkolu" /></div>
+                    <WebHuntAnswer Phase="phase" ExpectedLength="8">
+                        @* Eight boxes in two rows; code-boxes.js (data-mirror="4") keeps the pairs equal: A-E, B-F, C-G, D-H, both ways. *@
+                        <div class="ph-code eth-boxes" data-mirror="4" role="group" aria-label="Osm políček, vždy dvě stejná nad sebou">
+                            @for (var i = 0; i < 8; i++)
+                            {
+                                <input class="ph-code-box" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                       placeholder=" " aria-label="@($"Políčko {(char)('A' + i)}")" />
+                            }
+                        </div>
+                    </WebHuntAnswer>
+                    break;
+
+                case 2:
+                    <div class="eth-stage ph-wh-stage" role="img" aria-label="Točící se kočka, která občas promluví. Co říká, je pod obrázkem.">
+                        <div class="eth-bubbles" aria-hidden="true">
+                            <p class="eth-bubble eth-b1">Jmenuju se Ethel.</p>
+                            <p class="eth-bubble eth-b2">Jsem slepá a bezzubá kočka.</p>
+                            <p class="eth-bubble eth-b3">Na YouTube ale mám přes 750 000 000 shlédnutí a tisíce komentářů.</p>
+                            <p class="eth-bubble eth-b4">Strašně mě mrzí, že si je nemůžu přečíst.</p>
+                        </div>
+                        <div class="eth-cat" style="background-image: url('@TaskFiles.Url(SetKey, "p2-cat.webp")')"></div>
+                    </div>
+                    @* The same lines for screen readers, and for people who turned animations off (the bubble would be hidden). *@
+                    <ul class="eth-lines">
+                        <li>Jmenuju se Ethel.</li>
+                        <li>Jsem slepá a bezzubá kočka.</li>
+                        <li>Na YouTube ale mám přes 750 000 000 shlédnutí a tisíce komentářů.</li>
+                        <li>Strašně mě mrzí, že si je nemůžu přečíst.</li>
+                    </ul>
+                    <WebHuntAnswer Phase="phase" Label="Pomoz Ethel" Placeholder="Pomoz Ethel" />
+                    break;
+
+                default:
+                    <div class="ph-wh-stage"><img class="ph-wh-picture" src="@TaskFiles.Url(SetKey, "p3.png")" alt="Obrázek k úkolu" /></div>
+                    <a class="eth-scam" href="@TaskFiles.Url(SetKey, "p3.mp3")" download="oiiaoiia-unsuspicious.mp3">
+                        <span class="eth-scam-arrow" aria-hidden="true">⬇</span>
+                        <span class="eth-scam-main">DOWNLOAD MP3</span>
+                        <span class="eth-scam-arrow" aria-hidden="true">⬇</span>
+                        <span class="eth-scam-sub">100% FREE!!! NO VIRUS!!!</span>
+                    </a>
+                    <WebHuntAnswer Phase="phase" ExpectedLength="4">
+                        @* Four boxes like the entry code (code-boxes.js moves on by itself, Backspace goes back, a pasted answer fills them all).
+                           They take any character; add data-numeric="true" to the div to let only digits in. *@
+                        <div class="ph-code ph-wh-code" role="group" aria-label="Odpověď, čtyři políčka">
+                            @for (var i = 0; i < 4; i++)
+                            {
+                                <input class="ph-code-box" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                       placeholder=" " aria-label="@($"Znak {i + 1} ze 4")" />
+                            }
+                        </div>
+                    </WebHuntAnswer>
+                    break;
+            }
+        </Phase>
+    </WebHuntShell>
+</TaskShell>
+
+@code {
+    /// <summary>The folder in TaskAssets and the key in TaskFiles.Sets.</summary>
+    private const string SetKey = "web-1";
+
+    // Answers (server side only). Case doesn't matter; spaces don't matter.
+    // Phase 1: OIIA, or OIIA OIIA in all eight boxes (the boxes are linked in pairs, so it is always the latter).
+    private static bool Check(int phase, string answer)
+    {
+        var given = new string(answer.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+        return phase switch
+        {
+            1 => given is "OIIA" or "OIIAOIIA",
+            2 => given == "4538",
+            3 => given == "5302",
+            _ => false,
+        };
+    }
+}

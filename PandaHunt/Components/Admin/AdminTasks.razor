@@ -15,8 +15,8 @@
     </div>
     <p>
         Hráči vidí na stránce <a href="/lov">Lov</a> všechny úkoly, řazené podle data „Aktivní od“. Do té doby
-        (nebo bez data) je úkol jen naplánovaný. Aktivní úkol jde rozkliknout, pokud má vyplněnou „Stránku úkolu“ –
-        tu přidáš, až bude stránka v aplikaci naprogramovaná (složka Components/Pages/Tasks).
+        (nebo bez data) je úkol jen naplánovaný. Každý měsíc dostane jeden z naprogramovaných úkolů (seznam je pod tabulkou):
+        při úpravě měsíce ho vybereš podle jména. Aktivní úkol bez vybraného úkolu jde jen vidět, ne otevřít.
     </p>
 
     <MudTable T="HuntTaskView"
@@ -76,6 +76,46 @@
             <MudText>Zatím tu nejsou žádné úkoly.</MudText>
         </NoRecordsContent>
     </MudTable>
+</section>
+
+<section class="ph-admin-section">
+    <h2 class="ph-display">Úkoly v aplikaci</h2>
+    <p>
+        Všechny naprogramované úkoly (stránky ve složce Components/Pages/Tasks) a který měsíc ho právě používá.
+        Nový úkol se tu objeví po nasazení nové verze. Odkaz otevře úkol jako náhled, nic se při něm neukládá.
+    </p>
+    <MudSimpleTable Dense="true" Hover="true" Class="ph-admin-table">
+        <thead>
+            <tr>
+                <th>Úkol</th>
+                <th>Typ</th>
+                <th>Adresa</th>
+                <th>Používá měsíc</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in TaskPages.All)
+            {
+                var pageType = TaskTypes.Get(entry.TypeKey);
+                var user = tasks?.FirstOrDefault(t => TaskPages.SameLink(t.Link, entry.Route));
+                <tr>
+                    <td><strong>@entry.Name</strong></td>
+                    <td><span class="ph-admin-type"><MudIcon Icon="@pageType.Icon" Size="Size.Small" /> @pageType.Label</span></td>
+                    <td><a href="@entry.Route" target="_blank" rel="noopener">@entry.Route</a></td>
+                    <td>
+                        @if (user is not null)
+                        {
+                            <span>@user.Name</span>
+                        }
+                        else
+                        {
+                            <span class="ph-admin-muted">nepřiřazený</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
 </section>
 
 @code {
