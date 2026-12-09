@@ -162,15 +162,16 @@
 
 /* ---------- Start ---------- */
 
+/* A short text, then the big square button (Components/Shared/TaskStartButton). Also used by the puzzle (PuzzleShell). */
 .ph-wh-start {
-    margin-top: 0.5rem;
-    padding: 1rem 1.1rem 1.1rem;
-    border: 3px solid #000;
+    margin-top: 0.25rem;
 }
 
     .ph-wh-start p {
-        margin: 0 0 1rem;
+        max-width: 36rem;
+        margin: 0 auto 0.75rem;
         line-height: 1.45;
+        text-align: center;
     }
 
 /* ---------- A phase on screen ---------- */

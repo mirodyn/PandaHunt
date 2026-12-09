@@ -1,0 +1,57 @@
+/* The rest of the layout (header, steps, stage, answer, results) is shared with the web hunt: wwwroot/web-hunt.css. */
+
+/* Results: four tiles, two by two on phones. */
+.pz-tiles {
+    list-style: none;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+    .pz-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* The opened hint, under the steps. Never squeezed by the full-screen layout; a long one scrolls inside. */
+.pz-hint {
+    flex: none;
+    margin: 0 0 0.75rem;
+    padding: 0.4rem 0.9rem 0.7rem;
+    border: 3px solid #000;
+}
+
+.pz-hint-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 1.3rem;
+}
+
+.pz-hint-body {
+    max-height: 40vh;
+    overflow-y: auto;
+    line-height: 1.45;
+}
+
+    .pz-hint-body ::deep p {
+        margin: 0;
+    }
+
+    .pz-hint-body ::deep img {
+        display: block;
+        max-width: 100%;
+        max-height: 35vh;
+        height: auto;
+        margin: 0.2rem auto 0;
+    }
+
+.pz-board-detail {
+    color: #555;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}

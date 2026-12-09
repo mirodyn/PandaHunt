@@ -1,0 +1,27 @@
+@* The rules of a puzzle (hádanka) in a popup: shown the first time a player opens a puzzle, and again from its "Pravidla" button. *@
+
+<MudDialog Class="ph-wh-rules-dialog">
+    <TitleContent>
+        <div class="ph-display ph-wh-rules-title">
+            <MudIcon Icon="@TaskTypes.Get("hadanka").Icon" />
+            Pravidla: @TaskTypes.Get("hadanka").Label
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <TaskRules TypeKey="hadanka" />
+        <h3 class="ph-display ph-rule-minor">Čas a nápovědy</h3>
+        <p class="ph-wh-rules-text">
+            Hádanka se spouští tlačítkem <strong>Start</strong>. V tu chvíli se uloží čas a od něj se počítá doba řešení. Nápovědy jsou nahoře a otevírají se popořadě;
+            u každé vidíš, kolik bodů stojí. Otevřenou nápovědu si můžeš kdykoliv zobrazit znovu.
+            Tohle okno najdeš pod tlačítkem <strong>Pravidla</strong>.
+        </p>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="() => Dialog.Close()">Rozumím</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+}

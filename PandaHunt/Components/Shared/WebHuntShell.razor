@@ -4,7 +4,7 @@
         the first time the player opens the task,
       - the three phases as steps at the top: the next one opens when the previous is solved, and solved ones can be
         looked at again,
-      - one Start button; it stores the server time (the stars go to the shortest time) and only then the first phase shows,
+      - one big Start button (TaskStartButton); it stores the server time (the stars go to the shortest time) and only then the first phase shows,
       - after the last phase a result screen (points, time, star, the task's own leaderboard).
     The task page only brings the content of each phase and the answers: see Components/Pages/Tasks/Ethel.razor.
     An admin gets a try-out: everything stays in memory, nothing is saved and no points are given.
@@ -95,8 +95,7 @@
                     Začni tedy, až budeš mít klid a čas. Zadání uvidíš až potom.
                 </p>
             }
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
-                       StartIcon="@Icons.Material.Filled.PlayArrow" Disabled="busy" OnClick="StartAsync">Start</MudButton>
+            <TaskStartButton OnClick="StartAsync" Disabled="busy" Note="Spustí se čas" />
         </section>
     }
     else if (view == 0)

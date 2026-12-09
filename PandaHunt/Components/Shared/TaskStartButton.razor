@@ -1,0 +1,37 @@
+@*
+    The big square Start button of the timed tasks (web hunt: WebHuntShell, puzzle: PuzzleShell).
+    On a phone it takes nearly the whole width; on a big screen it stays a reasonable square. The panda is the one from
+    the favicon; it sways a little and blinks (both off for people who turned animations off).
+*@
+
+<button type="button" class="ph-start" disabled="@Disabled" @onclick="OnClick">
+    <svg class="ph-start-panda" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <circle cx="14" cy="14" r="9" fill="#000" />
+        <circle cx="50" cy="14" r="9" fill="#000" />
+        <ellipse cx="32" cy="35" rx="27" ry="24" fill="#fff" stroke="#000" stroke-width="3" />
+        <ellipse cx="21" cy="34" rx="6.5" ry="8.5" transform="rotate(-30 21 34)" fill="#000" />
+        <ellipse cx="43" cy="34" rx="6.5" ry="8.5" transform="rotate(30 43 34)" fill="#000" />
+        <g class="ph-start-eyes">
+            <circle cx="22" cy="33" r="2.4" fill="#fff" />
+            <circle cx="42" cy="33" r="2.4" fill="#fff" />
+        </g>
+        <ellipse cx="32" cy="45" rx="4" ry="2.8" fill="#000" />
+    </svg>
+    <span class="ph-display ph-start-label">Start</span>
+    @if (Note is not null)
+    {
+        <span class="ph-start-note">@Note</span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>A small line under "Start", e.g. that the time starts running.</summary>
+    [Parameter]
+    public string? Note { get; set; }
+}

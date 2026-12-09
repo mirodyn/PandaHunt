@@ -542,6 +542,36 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("PointEntries");
                 });
 
+            modelBuilder.Entity("PandaHunt.Data.PuzzleProgress", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("HintsUsed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("RulesSeenAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SolvedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WrongAnswers")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TaskId", "PlayerId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("PuzzleProgress");
+                });
+
             modelBuilder.Entity("PandaHunt.Data.SentNotification", b =>
                 {
                     b.Property<string>("Key")
@@ -792,6 +822,25 @@ namespace PandaHunt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.PuzzleProgress", b =>
+                {
+                    b.HasOne("PandaHunt.Data.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PandaHunt.Data.HuntTask", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.TaskCompletion", b =>

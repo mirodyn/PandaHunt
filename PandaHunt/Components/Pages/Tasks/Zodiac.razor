@@ -1,0 +1,69 @@
+@page "/lov/hadanka-1"
+@attribute [TaskPage("Zodiac", "hadanka")]
+@*
+    TASK "ZODIAC" (puzzle / hádanka). The design is in Tasks/Zodiac/zodiac.md.
+    The address is neutral on purpose (players see it): to use the task, build, then in Administrace → Úkoly pick a month's task,
+    set its type to "Hádanka" and its page to /lov/hadanka-1. Until then only admins can open it (as a try-out that saves nothing).
+
+    The framework (answer field, hints that cost points, result, leaderboard) is PuzzleShell; this page only brings the
+    puzzle, the three hints and the check. The check runs on the server, so the answer never reaches the browser.
+    The pictures are not in wwwroot but in TaskAssets/hadanka-1, served by Services/TaskFiles.cs (the picture of
+    hint 3 only once that hint is bought).
+*@
+
+<TaskShell Context="task" Wide="true" ShowRules="false" ShowHeading="false">
+    <PuzzleShell Info="task" Check="Check" HintPrices="HintPrices">
+        <ChildContent>
+            <div class="ph-wh-stage">
+                <img class="ph-wh-picture" src="@TaskFiles.Url(SetKey, "cipher.png")" alt="Šifra: mřížka symbolů, písmen a čísel" />
+            </div>
+            <p class="zod-download">
+                <a href="@TaskFiles.Url(SetKey, "cipher.png")" download="sifra.png">
+                    <MudIcon Icon="@Icons.Material.Filled.Download" Size="Size.Small" /> Stáhnout obrázek
+                </a>
+            </p>
+        </ChildContent>
+        <HintContent Context="hint">
+            @switch (hint)
+            {
+                case 1:
+                    <p>Zelená značí počátek a chybějící šifrování.</p>
+                    break;
+                case 2:
+                    <p>Pandy přerušují a napovídají.</p>
+                    break;
+                default:
+                    <img src="@TaskFiles.Url(SetKey, "hint.png")" alt="Spirála" />
+                    break;
+            }
+        </HintContent>
+    </PuzzleShell>
+</TaskShell>
+
+@code {
+    /// <summary>The folder in TaskAssets and the key in TaskFiles.Sets.</summary>
+    private const string SetKey = "hadanka-1";
+
+    /// <summary>What hints 1, 2 and 3 cost (points taken off the 10 for solving).</summary>
+    private static readonly int[] HintPrices = [1, 2, 3];
+
+    // The answer (server side only): Vídeň, or "ve Vídni", also in English and German. Case, accents, punctuation and
+    // extra spaces don't matter ("viden", "VIDEN!", "Vídeň." all pass).
+    private static readonly HashSet<string> Accepted =
+    [
+        "viden", "ve vidni", "vidni", // Czech
+        "vienna", "in vienna",        // English
+        "wien", "in wien",            // German
+    ];
+
+    private static bool Check(string answer) => Accepted.Contains(Normalize(answer));
+
+    private static string Normalize(string text)
+    {
+        var decomposed = text.Normalize(System.Text.NormalizationForm.FormD);
+        var letters = decomposed
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
+        return string.Join(' ', new string(letters.ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+}

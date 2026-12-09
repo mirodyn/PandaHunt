@@ -11,6 +11,8 @@ public static class AccountEndpoints
     public const string CodePath = "/kod";
     public const string LoginPath = "/prihlaseni";
     public const string RegisterPath = "/registrace";
+    public const string ForgotPasswordPath = "/zapomenute-heslo";
+    public const string ResetPasswordPath = "/obnova-hesla";
 
     /// <summary>
     /// Login and registration are statically rendered pages (Components/Pages/Account) because they set cookies.

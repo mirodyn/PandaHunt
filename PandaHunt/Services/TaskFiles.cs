@@ -2,11 +2,15 @@ using PandaHunt.Account;
 
 namespace PandaHunt.Services;
 
-/// <summary>One file of a task page. <see cref="Phase"/> is the web hunt phase that has to be open to get it (0 = any time after Start).</summary>
-public sealed record TaskFile(string Name, string ContentType, int Phase, string? DownloadName = null);
+/// <summary>
+/// One file of a task page. <see cref="Phase"/> is the web hunt phase that has to be open to get it (0 = any time after Start).
+/// For a puzzle set, <see cref="Hint"/> is the number of hints the player must have bought (0 = any time after opening it).
+/// </summary>
+public sealed record TaskFile(string Name, string ContentType, int Phase, string? DownloadName = null, int Hint = 0);
 
 /// <summary>The files of one task page, kept in the TaskAssets folder (NOT in wwwroot, which anybody can read).</summary>
-public sealed record TaskFileSet(string PageLink, IReadOnlyList<TaskFile> Files);
+/// <param name="IsPuzzle">A puzzle (hádanka) page: files open by the hints bought, not by web hunt phases.</param>
+public sealed record TaskFileSet(string PageLink, IReadOnlyList<TaskFile> Files, bool IsPuzzle = false);
 
 /// <summary>
 /// Pictures, sounds and downloads that belong to a task page. They are served by <see cref="TaskFiles.MapTaskFileEndpoints"/>
@@ -27,6 +31,13 @@ public static class TaskFiles
             new("p3.png", "image/png", 3),
             new("p3.mp3", "audio/mpeg", 3, "oiiaoiia-unsuspicious.mp3"),
         ]),
+
+        // Tasks/Zodiac (page: Components/Pages/Tasks/Zodiac.razor). The picture of hint 3 opens only once that hint is bought.
+        ["hadanka-1"] = new("/lov/hadanka-1",
+        [
+            new("cipher.png", "image/png", 0, "sifra.png"),
+            new("hint.png", "image/png", 0, Hint: 3),
+        ], IsPuzzle: true),
     };
 
     /// <summary>The address of a file, for &lt;img src&gt; and links.</summary>
@@ -35,7 +46,7 @@ public static class TaskFiles
     public static IEndpointRouteBuilder MapTaskFileEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/soubory/{set}/{file}", async (
-                string set, string file, HttpContext http, HuntTasks tasks, Teams teams, WebHunt webHunt,
+                string set, string file, HttpContext http, HuntTasks tasks, Teams teams, WebHunt webHunt, Puzzles puzzles,
                 GameSchedule schedule, IWebHostEnvironment environment) =>
             {
                 if (!Sets.TryGetValue(set, out var fileSet) || fileSet.Files.FirstOrDefault(f => f.Name == file) is not { } taskFile)
@@ -53,9 +64,18 @@ public static class TaskFiles
                     if (playerId is null)
                         return Results.NotFound();
 
-                    var state = await webHunt.GetStateAsync(task.Id, playerId, http.RequestAborted);
-                    if (!state.Started || state.PhasesDone < taskFile.Phase - 1)
-                        return Results.NotFound();
+                    if (fileSet.IsPuzzle)
+                    {
+                        var puzzle = await puzzles.GetStateAsync(task.Id, playerId, http.RequestAborted);
+                        if (!puzzle.Started || puzzle.HintsUsed < taskFile.Hint)
+                            return Results.NotFound();
+                    }
+                    else
+                    {
+                        var state = await webHunt.GetStateAsync(task.Id, playerId, http.RequestAborted);
+                        if (!state.Started || state.PhasesDone < taskFile.Phase - 1)
+                            return Results.NotFound();
+                    }
                 }
 
                 var path = Path.Combine(environment.ContentRootPath, "TaskAssets", set, taskFile.Name);

@@ -1,0 +1,456 @@
+@*
+    The frame of every puzzle ("hádanka") page, see Services/Puzzles.cs and the rules in TaskRules.razor.
+    It copies the layout of the web hunt (WebHuntShell) on purpose, so players find their way around:
+      - a header with the task name, the running time and a "Pravidla" button; the rules also pop up by themselves
+        the first time the player opens the puzzle (remembered in the database, like the web hunt),
+      - the big Start button (TaskStartButton); it stores the server time (the stars count from it) and only then the
+        puzzle shows (its files, too: Services/TaskFiles.cs),
+      - in place of the three phases, the three hints as steps: they open in order, each costs points from the 10 the task
+        is worth and asks for a confirmation first; an opened one can be shown again (click it again to hide it),
+      - the puzzle itself (the page's ChildContent) filling the screen, with the answer field and "Potvrdit" at the bottom,
+      - after the right answer a result screen (points, hints, attempts, time, the puzzle's own leaderboard).
+    The task page only brings the puzzle, the hints' content and
+    the check: see Components/Pages/Tasks/Zodiac.razor. Use it with <TaskShell Wide="true" ShowRules="false" ShowHeading="false">.
+    An admin gets a try-out: everything stays in memory, hints are free and no points are given.
+*@
+@implements IDisposable
+@inject Puzzles Puzzle
+@inject Scoreboard Scoreboard
+@inject IDialogService Dialogs
+@inject TimeProvider Time
+
+<div class="ph-wh @(ShowsPuzzle ? "ph-wh-fill" : null)">
+    <div class="ph-page-head ph-wh-head">
+        <h1 class="ph-display ph-page-title">@(Info.HuntTask?.Name ?? "Nepřiřazený úkol")</h1>
+        <div class="ph-wh-head-end">
+            @if (state.Started)
+            {
+                <span class="ph-wh-clock" title="Čas od startu" aria-live="off">
+                    <MudIcon Icon="@Icons.Material.Filled.Timer" />
+                    @if (state.Duration is { } final)
+                    {
+                        <span class="ph-display ph-wh-clock-time">@WebHunt.FormatDuration(final)</span>
+                    }
+                    else
+                    {
+                        <span class="ph-display ph-wh-clock-time" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatDuration(TimeSpan.FromMilliseconds(ElapsedMs))</span>
+                    }
+                </span>
+            }
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="ph-wh-rules-btn"
+                       StartIcon="@Icons.Material.Filled.MenuBook" OnClick="ShowRulesAsync">Pravidla</MudButton>
+        </div>
+    </div>
+
+    @if (Info.IsPreview)
+    {
+        <p class="ph-banner ph-wh-banner">Náhled pro admina: nic se neukládá, nápovědy jsou zdarma a po načtení stránky se začíná znovu.</p>
+    }
+
+    <ol class="ph-wh-steps" aria-label="Nápovědy">
+        @for (var n = 1; n <= Puzzles.HintCount; n++)
+        {
+            var hint = n;
+            var opened = hint <= state.HintsUsed;
+            var next = !opened && state.Started && !state.Solved && hint == state.HintsUsed + 1;
+            <li>
+                <button type="button"
+                        class="ph-wh-step @(opened ? "is-done" : next ? "is-current" : "is-locked") @(shownHint == hint ? "is-viewed" : null)"
+                        disabled="@(!(opened || next) || busy)"
+                        aria-pressed="@(opened ? (shownHint == hint ? "true" : "false") : null)"
+                        title="@StepTitle(opened, next)"
+                        @onclick="() => HintClickedAsync(hint)">
+                    <span class="ph-wh-step-num">
+                        @if (opened)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Lightbulb" />
+                        }
+                        else if (!next)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Lock" />
+                        }
+                        else
+                        {
+                            @hint
+                        }
+                    </span>
+                    <span class="ph-wh-step-text">
+                        <span class="ph-wh-step-name">@hint. nápověda</span>
+                        <PointsBadge Value="-HintPrices[hint - 1]" Signed="true" Class="ph-wh-step-pts" />
+                    </span>
+                </button>
+            </li>
+        }
+    </ol>
+
+    @if (shownHint is { } shown)
+    {
+        <section class="pz-hint" aria-label="@($"{shown}. nápověda")">
+            <div class="pz-hint-head">
+                <span class="ph-display">@shown. nápověda</span>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="Skrýt nápovědu"
+                               OnClick="() => shownHint = null" />
+            </div>
+            <div class="pz-hint-body">@HintContent(shown)</div>
+        </section>
+    }
+
+    @if (!state.Started)
+    {
+        <section class="ph-wh-start">
+            @if (Intro is not null)
+            {
+                @Intro
+            }
+            else
+            {
+                <p>
+                    Hádanku uvidíš až po stisknutí <strong>Start</strong>. Od té chvíle se měří čas, a ten rozhoduje o hvězdách
+                    (hned po počtu nápověd a pokusů). Začni tedy, až budeš mít klid.
+                </p>
+            }
+            <TaskStartButton OnClick="StartAsync" Disabled="busy" Note="Spustí se čas" />
+        </section>
+    }
+    else if (ShowsPuzzle)
+    {
+        <section class="ph-wh-phase" aria-label="Hádanka">
+            @if (state.Solved)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.ArrowBack"
+                           OnClick="() => showPuzzle = false">Zpět na výsledky</MudButton>
+            }
+            @ChildContent
+            @if (state.Solved)
+            {
+                <p class="ph-wh-done">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
+                    <span>Vyřešeno! Hádanka je za tebou.</span>
+                </p>
+            }
+            else
+            {
+                <WebHuntAnswer Phase="answerPhase" />
+            }
+        </section>
+    }
+    else
+    {
+        <section class="ph-wh-finish" aria-labelledby="pz-finish-title">
+            <div class="ph-wh-finish-head">
+                <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Class="ph-wh-finish-trophy" />
+                <h2 id="pz-finish-title" class="ph-display">Hotovo!</h2>
+            </div>
+            <p class="ph-wh-finish-lead">Hádanka <strong>@(Info.HuntTask?.Name ?? "Úkol")</strong> je vyřešená. Panda je spokojená.</p>
+
+            <ul class="pz-tiles">
+                <li class="ph-wh-tile">
+                    <span class="ph-wh-tile-kicker">Body</span>
+                    <PointsBadge Value="earned" Signed="true" Class="ph-display ph-wh-tile-value" />
+                    <span class="ph-wh-tile-note">z @Puzzles.FullPoints</span>
+                </li>
+                <li class="ph-wh-tile">
+                    <span class="ph-wh-tile-kicker">Nápovědy</span>
+                    <span class="ph-display ph-wh-tile-value">@state.HintsUsed</span>
+                    <span class="ph-wh-tile-note">ze @Puzzles.HintCount</span>
+                </li>
+                <li class="ph-wh-tile">
+                    <span class="ph-wh-tile-kicker">Pokusy</span>
+                    <span class="ph-display ph-wh-tile-value">@(state.WrongAnswers + 1)</span>
+                    <span class="ph-wh-tile-note">s tím správným</span>
+                </li>
+                <li class="ph-wh-tile">
+                    <span class="ph-wh-tile-kicker">Čas</span>
+                    <span class="ph-display ph-wh-tile-value">@(state.Duration is { } d ? WebHunt.FormatDuration(d) : "–")</span>
+                    <span class="ph-wh-tile-note">od stisknutí Start</span>
+                </li>
+            </ul>
+            <p class="ph-wh-finish-note">
+                Hvězdy se udělují podle nejméně nápověd, pak nejméně pokusů a nakonec nejkratšího času.
+                @if (Info.IsPreview)
+                {
+                    <br /><em>Náhled pro admina: body ani čas se neuložily.</em>
+                }
+            </p>
+
+            <h3 class="ph-display ph-rule-minor">Pořadí u této hádanky</h3>
+            @if (results.Count == 0)
+            {
+                <p class="ph-wh-finish-note">Zatím nikdo nevyřešil.</p>
+            }
+            else
+            {
+                <ol class="ph-wh-board">
+                    @foreach (var row in results)
+                    {
+                        <li class="ph-wh-board-row @(row.PlayerId == Info.PlayerId && !Info.IsPreview ? "is-me" : null)">
+                            <span class="ph-display ph-wh-board-rank">@row.Rank.</span>
+                            <span class="ph-wh-board-name">
+                                @row.PlayerName
+                                @if (row.PlayerId == Info.PlayerId && !Info.IsPreview)
+                                {
+                                    <span class="ph-wh-board-you">(ty)</span>
+                                }
+                            </span>
+                            <span class="pz-board-detail">@row.HintsUsed × nápověda · @row.Attempts × pokus</span>
+                            <span class="ph-display ph-wh-board-time">@WebHunt.FormatDuration(row.Duration)</span>
+                        </li>
+                    }
+                </ol>
+                <p class="ph-wh-finish-note">Celkem vyřešilo: @results.Count</p>
+            }
+
+            <div class="ph-wh-finish-actions">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Visibility"
+                           OnClick="() => showPuzzle = true">Zobrazit hádanku</MudButton>
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private PuzzleState state = PuzzleState.None;
+    private IReadOnlyList<PuzzleResult> results = [];
+    private WebHuntPhase answerPhase = default!;
+    private bool busy;
+    private string? error;
+
+    /// <summary>The opened hint shown under the steps, if any.</summary>
+    private int? shownHint;
+
+    /// <summary>Solved: the puzzle is shown again instead of the results.</summary>
+    private bool showPuzzle;
+
+    [Parameter, EditorRequired]
+    public TaskContext Info { get; set; } = default!;
+
+    /// <summary>Is this answer right? Runs on the server only, so the answer never reaches the browser.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, bool> Check { get; set; } = default!;
+
+    /// <summary>What the three hints cost, in points (they are taken off the 10 for solving).</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<int> HintPrices { get; set; } = default!;
+
+    /// <summary>The content of a hint (1..3). Only rendered once the player has bought it.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment<int> HintContent { get; set; } = default!;
+
+    /// <summary>Replaces the default text above the Start button.</summary>
+    [Parameter]
+    public RenderFragment? Intro { get; set; }
+
+    /// <summary>The puzzle itself: the picture (put it in .ph-wh-stage / .ph-wh-picture to fill the screen like the web hunt), the text, ...</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The puzzle is on screen (not the results): the page then fills the screen height, see web-hunt.css.</summary>
+    private bool ShowsPuzzle => state.Started && (!state.Solved || showPuzzle);
+
+    private int earned => Puzzles.PointsFor(state.HintsUsed, HintPrices);
+
+    private long ElapsedMs =>
+        state.StartedAtUtc is { } start ? Math.Max(0, (long)(Time.GetUtcNow().UtcDateTime - start).TotalMilliseconds) : 0;
+
+    private string StepTitle(bool opened, bool next) =>
+        opened ? "Zobrazit / skrýt nápovědu"
+        : next ? "Odhalit nápovědu (stojí body)"
+        : state.Solved ? "Vyřešeno bez téhle nápovědy"
+        : "Zamčeno, nejdřív předchozí nápověda";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HintPrices.Count != Puzzles.HintCount)
+            throw new InvalidOperationException($"A puzzle has exactly {Puzzles.HintCount} hints, so it needs {Puzzles.HintCount} prices.");
+
+        Puzzle.Changed += OnChanged;
+        Scoreboard.Changed += OnChanged;
+
+        if (!Info.IsPreview)
+            state = await Puzzle.GetStateAsync(Info.HuntTask!.Id, Info.PlayerId);
+
+        if (state.Solved)
+            await LoadResultsAsync();
+        BuildAnswerPhase();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // First time at this puzzle: the rules pop up by themselves.
+        if (firstRender && state.RulesSeenAtUtc is null)
+            await ShowRulesAsync();
+    }
+
+    private async Task ShowRulesAsync()
+    {
+        try
+        {
+            var dialog = await Dialogs.ShowAsync<PuzzleRulesDialog>("Pravidla", new DialogOptions
+            {
+                MaxWidth = MaxWidth.Small,
+                FullWidth = true,
+                CloseOnEscapeKey = true,
+                BackdropClick = true,
+            });
+            await dialog.Result;
+
+            if (state.RulesSeenAtUtc is null)
+            {
+                state = Info.IsPreview
+                    ? state with { RulesSeenAtUtc = Time.GetUtcNow().UtcDateTime }
+                    : await Puzzle.MarkRulesSeenAsync(Info.HuntTask!.Id, Info.PlayerId);
+                StateHasChanged();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit went away; the rules show again next time.
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        try
+        {
+            state = Info.IsPreview
+                ? state with { StartedAtUtc = Time.GetUtcNow().UtcDateTime }
+                : await Puzzle.StartAsync(Info.HuntTask!.Id, Info.PlayerId);
+            if (state.Solved)
+                await LoadResultsAsync();
+        }
+        finally
+        {
+            busy = false;
+            BuildAnswerPhase();
+        }
+    }
+
+    private void BuildAnswerPhase() =>
+        answerPhase = new WebHuntPhase(1, false, busy, error, SubmitAsync, Puzzles.FullPoints);
+
+    private async Task SubmitAsync(string answer)
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        error = null;
+        BuildAnswerPhase();
+        StateHasChanged();
+        try
+        {
+            if (Info.IsPreview)
+            {
+                if (!Check(answer))
+                {
+                    error = WrongText;
+                    return;
+                }
+
+                state = state with { SolvedAtUtc = Time.GetUtcNow().UtcDateTime };
+            }
+            else
+            {
+                var result = await Puzzle.SubmitAsync(Info.HuntTask!, Info.PlayerId, answer, Check, HintPrices);
+                state = result.State;
+                switch (result.Outcome)
+                {
+                    case AnswerOutcome.Wrong:
+                        error = WrongText;
+                        return;
+                    case AnswerOutcome.TooMany:
+                        error = $"Příliš mnoho špatných odpovědí za sebou. Počkej {Math.Max(1, (int)Math.Ceiling(result.RetryAfter.TotalSeconds))} s a zkus to znovu.";
+                        return;
+                    case AnswerOutcome.NotAllowed:
+                        error = "Teď to nejde odevzdat. Načti stránku znovu.";
+                        return;
+                }
+            }
+
+            // Solved: on to the results.
+            shownHint = null;
+            showPuzzle = false;
+            await LoadResultsAsync();
+        }
+        finally
+        {
+            busy = false;
+            BuildAnswerPhase();
+            StateHasChanged();
+        }
+    }
+
+    private const string WrongText = "Tohle není správně. Zkus to znovu.";
+
+    private async Task HintClickedAsync(int hint)
+    {
+        if (busy)
+            return;
+
+        // An opened hint: show it, or hide it when it is already shown.
+        if (hint <= state.HintsUsed)
+        {
+            shownHint = shownHint == hint ? null : hint;
+            return;
+        }
+
+        if (state.Solved || hint != state.HintsUsed + 1)
+            return;
+
+        var price = HintPrices[hint - 1];
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            $"Odhalit {hint}. nápovědu?",
+            $"Nápověda stojí {CzechText.Points(price)} z toho, co za hádanku dostaneš. Zpátky to vzít nejde.",
+            yesText: "Odhalit", cancelText: "Zrušit");
+        if (confirmed != true)
+            return;
+
+        busy = true;
+        try
+        {
+            state = Info.IsPreview
+                ? state with { HintsUsed = hint }
+                : await Puzzle.RevealHintAsync(Info.HuntTask!.Id, Info.PlayerId, hint);
+            if (hint <= state.HintsUsed)
+                shownHint = hint;
+        }
+        finally
+        {
+            busy = false;
+            BuildAnswerPhase();
+        }
+    }
+
+    private async Task LoadResultsAsync()
+    {
+        if (Info.HuntTask is { } task)
+            results = await Puzzle.GetLeaderboardAsync(task.Id);
+    }
+
+    // Somebody solved it (or points changed): a solved player's leaderboard reloads.
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            if (state.Solved)
+            {
+                await LoadResultsAsync();
+                StateHasChanged();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit went away while reloading.
+        }
+    });
+
+    public void Dispose()
+    {
+        Puzzle.Changed -= OnChanged;
+        Scoreboard.Changed -= OnChanged;
+    }
+}

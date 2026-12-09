@@ -5,19 +5,20 @@
     margin: 2rem 0 1rem;
 }
 
-/* Text next to a framed photo; every second row has the photo on the other side. */
+/* A framed photo next to text, photo first in the markup. The photo column is always the same width, so all photos match;
+   every second row swaps sides. */
 .ph-fame-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    grid-template-columns: 18rem minmax(0, 1fr);
     gap: 2.5rem;
     align-items: center;
 }
 
     .ph-fame-row:nth-child(even) {
-        grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 18rem;
     }
 
-        .ph-fame-row:nth-child(even) .ph-fame-text {
+        .ph-fame-row:nth-child(even) .ph-fame-item {
             order: 2;
         }
 
@@ -119,8 +120,8 @@ figcaption {
         gap: 1.5rem;
     }
 
-        /* On phones the text comes first, then the photo, in every row. */
-        .ph-fame-row:nth-child(even) .ph-fame-text {
+        /* On phones the photo comes first, then the text, in every row. */
+        .ph-fame-row:nth-child(even) .ph-fame-item {
             order: 0;
         }
 
