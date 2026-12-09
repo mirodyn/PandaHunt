@@ -81,6 +81,20 @@ public sealed class Notifier(
             }
         });
 
+    /// <summary>Same as <see cref="NotifyAllPlayersAsync"/>, for callers that must not wait or fail.</summary>
+    public void NotifyAllPlayersInBackground(NotificationMessage message) =>
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await NotifyAllPlayersAsync(message);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Notifying all players failed");
+            }
+        });
+
     private static async Task<List<Recipient>> LoadAsync(IQueryable<ApplicationUser> users, CancellationToken cancellationToken) =>
         (await users.AsNoTracking().Include(u => u.PushDevices).ToListAsync(cancellationToken))
             .Select(u => new Recipient(u.Id, u.UserName ?? "", u.Email, u.PhoneNumber, u.NotifyByEmail, u.NotifyBySms, u.PushDevices))

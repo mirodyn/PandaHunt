@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject MessageBoard Board
 @inject GameSchedule Schedule
+@inject Badges Badges
+@inject Scoreboard Scoreboard
 
 <section class="ph-board" aria-labelledby="ph-board-title">
     <header class="ph-board-head">
@@ -50,7 +52,10 @@
             {
                 <article class="ph-msg" @key="message.Id">
                     <header>
-                        <strong>@message.Author</strong>
+                        <span class="ph-msg-who">
+                            <strong>@message.Author</strong>
+                            <BadgeList Kinds="BadgesOf(message.PlayerId)" />
+                        </span>
                         @if (message.Team is not null)
                         {
                             <span class="ph-msg-team">člen @message.Team</span>
@@ -69,6 +74,9 @@
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private IReadOnlyList<MessageView>? messages;
+    private IReadOnlyDictionary<string, IReadOnlyList<BadgeKind>> badges = new Dictionary<string, IReadOnlyList<BadgeKind>>();
+
+    private IReadOnlyList<BadgeKind>? BadgesOf(string playerId) => badges.GetValueOrDefault(playerId);
     private string? draft;
     private string? error;
     private bool posting;
@@ -76,7 +84,9 @@
     protected override async Task OnInitializedAsync()
     {
         Board.Changed += OnBoardChanged;
+        Scoreboard.Changed += OnBoardChanged; // the leader (and so the "number one" badge) changes with the points
         messages = await Board.GetLatestAsync();
+        badges = await Badges.GetAllAsync();
     }
 
     private void OnBoardChanged() => _ = InvokeAsync(async () =>
@@ -84,6 +94,7 @@
         try
         {
             messages = await Board.GetLatestAsync();
+            badges = await Badges.GetAllAsync();
             StateHasChanged();
         }
         catch (ObjectDisposedException)
@@ -125,5 +136,9 @@
         }
     }
 
-    public void Dispose() => Board.Changed -= OnBoardChanged;
+    public void Dispose()
+    {
+        Board.Changed -= OnBoardChanged;
+        Scoreboard.Changed -= OnBoardChanged;
+    }
 }

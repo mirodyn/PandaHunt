@@ -8,7 +8,6 @@ public class GameSettings
 {
     public const int SingletonId = 1;
     public const int MaxCodeLength = 8;
-    public const int MaxHuntIntroLength = 4000;
     public const int MaxBonusPoints = 1000;
     public const int MaxQrBaseUrlLength = 200;
 
@@ -20,22 +19,10 @@ public class GameSettings
     /// <summary>Stored normalized (no whitespace, upper case). The code page shows one box per character.</summary>
     public string Phase0Code { get; set; } = "";
 
-    /// <summary>Points for registering while phase 0 is on (i.e. for finding the code). 0 = no bonus.</summary>
-    public int Phase0BonusPoints { get; set; } = 1;
-
-    /// <summary>Points for the very first player to register. 0 = no bonus.</summary>
-    public int FirstPlayerBonusPoints { get; set; } = 1;
-
-    /// <summary>Points for feeding the panda 5 bamboos on the home page (once per player). 0 = no points.</summary>
-    public int PandaFeedingBonusPoints { get; set; } = 1;
-
-    /// <summary>Points taken (once per player) for clicking the panda through her whole annoyed chain. 0 = none.</summary>
-    public int PandaPesteringPenaltyPoints { get; set; } = 1;
-
-    // Date/time switches. null = no limit, except HuntStartsAt where null = hunt not scheduled yet.
+    // Date/time switches. null = no limit. The hunt has no start of its own: it runs from the moment registration opens
+    // (see GameSchedule), and ends at HuntEndsAt.
     public DateTimeOffset? RegistrationOpensAt { get; set; }
     public DateTimeOffset? RegistrationClosesAt { get; set; }
-    public DateTimeOffset? HuntStartsAt { get; set; }
     public DateTimeOffset? HuntEndsAt { get; set; }
 
     /// <summary>
@@ -43,18 +30,6 @@ public class GameSettings
     /// null = the address the admin page is open on. Logins are per hostname, so use the one players log in on.
     /// </summary>
     public string? QrBaseUrl { get; set; }
-
-    /// <summary>Intro text on the hunt page (/lov). Paragraphs are separated by a blank line; empty = sample text.</summary>
-    public string? HuntIntro { get; set; }
-
-    public const string SampleHuntIntro =
-        """
-        Vítej na lovu! Každý měsíc na tebe čeká jeden nový úkol. Za splněné úkoly sbíráš body a postupně se blížíš k pandě.
-
-        Křížek u úkolu znamená, že ho ještě nemáš splněný. Fajfka, že je hotovo.
-
-        Tohle je zatím jen ukázkový text – změníš ho v administraci.
-        """;
 
     public GameSettings Clone() => (GameSettings)MemberwiseClone();
 

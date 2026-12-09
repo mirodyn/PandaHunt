@@ -16,6 +16,13 @@
                     <MudText Typo="Typo.caption">@AdminLockReason</MudText>
                 }
             </div>
+            <div>
+                <MudSwitch T="bool" @bind-Value="goldenPanda" Color="Color.Primary" Label="Zlatá panda (vítěz minulého ročníku)" />
+                @if (User.TeamName is not null)
+                {
+                    <MudText Typo="Typo.caption">Hráč je v týmu: odznak dostane (nebo ztratí) celý tým @User.TeamName.</MudText>
+                }
+            </div>
             @if (errors.Count > 0)
             {
                 <ul class="ph-form-errors" role="alert">
@@ -47,6 +54,7 @@
     private string email = "";
     private string? newPassword;
     private bool isAdmin;
+    private bool goldenPanda;
     private IReadOnlyList<string> errors = [];
     private bool saving;
 
@@ -62,6 +70,7 @@
         userName = User.UserName;
         email = User.Email ?? "";
         isAdmin = User.IsAdmin;
+        goldenPanda = User.GoldenPanda;
     }
 
     private async Task SaveAsync()
@@ -69,7 +78,7 @@
         saving = true;
         try
         {
-            errors = await Users.UpdateAsync(new UserEdit(User.Id, userName, email, newPassword, isAdmin), CurrentUserId);
+            errors = await Users.UpdateAsync(new UserEdit(User.Id, userName, email, newPassword, isAdmin, goldenPanda), CurrentUserId);
             if (errors.Count == 0)
                 Dialog.Close(DialogResult.Ok(true));
         }

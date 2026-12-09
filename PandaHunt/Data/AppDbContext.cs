@@ -23,6 +23,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
     public DbSet<PuzzleProgress> PuzzleProgress => Set<PuzzleProgress>();
 
+    public DbSet<PlayerBadge> PlayerBadges => Set<PlayerBadge>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
     public DbSet<FloorCode> FloorCodes => Set<FloorCode>();
 
     public DbSet<FloorCodeClaim> FloorCodeClaims => Set<FloorCodeClaim>();
@@ -45,7 +49,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             settings.Property(s => s.Id).ValueGeneratedNever();
             settings.Property(s => s.Phase0Code).HasMaxLength(Data.GameSettings.MaxCodeLength);
-            settings.Property(s => s.HuntIntro).HasMaxLength(Data.GameSettings.MaxHuntIntroLength);
             settings.Property(s => s.QrBaseUrl).HasMaxLength(Data.GameSettings.MaxQrBaseUrlLength);
         });
 
@@ -153,6 +156,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             progress.HasOne(p => p.Player)
                 .WithMany()
                 .HasForeignKey(p => p.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Announcement>(announcement =>
+        {
+            announcement.Property(a => a.Id).ValueGeneratedNever();
+            announcement.Property(a => a.Kind).HasConversion<string>().HasMaxLength(20);
+            announcement.Property(a => a.Title).HasMaxLength(Announcement.MaxTitleLength);
+            announcement.Property(a => a.Text).HasMaxLength(Announcement.MaxTextLength);
+        });
+
+        builder.Entity<PlayerBadge>(badge =>
+        {
+            badge.HasKey(b => new { b.PlayerId, b.Kind });
+            badge.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
+            badge.HasOne(b => b.Player)
+                .WithMany()
+                .HasForeignKey(b => b.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

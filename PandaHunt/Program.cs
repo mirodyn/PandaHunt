@@ -89,6 +89,8 @@ builder.Services.AddSingleton<TaskStars>();
 builder.Services.AddSingleton<RegistrationBonuses>();
 builder.Services.AddSingleton<PandaFeeding>();
 builder.Services.AddSingleton<PandaPestering>();
+builder.Services.AddSingleton<Badges>();
+builder.Services.AddSingleton<Announcements>();
 builder.Services.AddSingleton<BonusEvents>();
 builder.Services.AddSingleton<FloorCodes>();
 builder.Services.AddSingleton<WebHunt>();

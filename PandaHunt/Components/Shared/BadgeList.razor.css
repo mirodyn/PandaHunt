@@ -1,0 +1,27 @@
+.ph-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: 0.35rem;
+    vertical-align: middle;
+}
+
+    .ph-badges ::deep .mud-tooltip-root {
+        display: inline-flex;
+    }
+
+.ph-badge {
+    display: inline-flex;
+    cursor: help;
+}
+
+    .ph-badge:focus-visible {
+        outline: 2px solid #000;
+        outline-offset: 2px;
+    }
+
+    .ph-badge ::deep .ph-badge-svg {
+        display: block;
+        width: auto;
+        height: 1.35em;
+    }

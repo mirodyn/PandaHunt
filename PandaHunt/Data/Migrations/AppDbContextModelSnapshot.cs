@@ -145,6 +145,34 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("PandaHunt.Data.Announcement", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PinnedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Announcements");
+                });
+
             modelBuilder.Entity("PandaHunt.Data.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -351,27 +379,8 @@ namespace PandaHunt.Data.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("FirstPlayerBonusPoints")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTimeOffset?>("HuntEndsAt")
                         .HasColumnType("TEXT");
-
-                    b.Property<string>("HuntIntro")
-                        .HasMaxLength(4000)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTimeOffset?>("HuntStartsAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("PandaFeedingBonusPoints")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PandaPesteringPenaltyPoints")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Phase0BonusPoints")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Phase0Code")
                         .IsRequired()
@@ -506,6 +515,23 @@ namespace PandaHunt.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Players");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.PlayerBadge", b =>
+                {
+                    b.Property<string>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("GrantedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PlayerId", "Kind");
+
+                    b.ToTable("PlayerBadges");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.PointEntry", b =>
@@ -811,6 +837,17 @@ namespace PandaHunt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.PlayerBadge", b =>
+                {
+                    b.HasOne("PandaHunt.Data.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.PointEntry", b =>

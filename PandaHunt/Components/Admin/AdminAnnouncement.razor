@@ -1,0 +1,123 @@
+@* The announcement pinned to the main page above the message board: one at a time, with a kind (icon + colour), a title and a text. *@
+@inject Announcements Pinned
+@inject GameSchedule Schedule
+@inject ISnackbar Snackbar
+
+<section class="ph-admin-section">
+    <h2 class="ph-display">Připnutá zpráva</h2>
+    <p>
+        Zpráva v barevném rámečku nad vzkazy na úvodní stránce. Může být jen jedna: nová nahradí tu stávající.
+        Dokud žádná není, na stránce po ní nezůstane ani stopa.
+    </p>
+
+    @if (current is null)
+    {
+        <div class="ph-admin-status"><span class="ph-pill">Nic není připnuto</span></div>
+    }
+    else
+    {
+        <div class="ph-admin-status"><span class="ph-pill on">Připnuto @Schedule.Format(current.PinnedAtUtc)</span></div>
+    }
+
+    <MudSelect T="AnnouncementKind" @bind-Value="kind" Label="Druh" Variant="Variant.Outlined" Class="ph-admin-narrow mt-4">
+        @foreach (var style in Announcements.Styles)
+        {
+            <MudSelectItem Value="style.Kind">
+                <MudIcon Icon="@style.Icon" Size="Size.Small" Class="mr-2" />@style.Label
+            </MudSelectItem>
+        }
+    </MudSelect>
+    <MudTextField T="string" @bind-Value="title" Label="Nadpis" Variant="Variant.Outlined" Immediate="true"
+                  MaxLength="Announcement.MaxTitleLength" Class="mt-4" />
+    <MudTextField T="string" @bind-Value="text" Label="Text" Variant="Variant.Outlined" Immediate="true" Lines="5"
+                  MaxLength="Announcement.MaxTextLength" Counter="Announcement.MaxTextLength" Class="mt-4"
+                  HelperText="Řádky se zachovají. Jen text, žádné odkazy ani formátování." />
+    <MudSwitch T="bool" @bind-Value="notify" Color="Color.Primary" Label="Poslat hráčům oznámení (e-mail / prohlížeč)" Class="mt-2" />
+    @if (current is not null)
+    {
+        <p class="ph-admin-muted">Opravuješ jen překlep? Oznámení vypni, ať hráči nedostanou zprávu podruhé.</p>
+    }
+
+    @if (errors.Count > 0)
+    {
+        <ul class="ph-form-errors" role="alert">
+            @foreach (var error in errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    }
+
+    <div class="ph-admin-actions">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PinAsync" Disabled="busy">
+            @(current is null ? "Připnout" : "Uložit změny")
+        </MudButton>
+        @if (current is not null)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ClearAsync" Disabled="busy">Odepnout</MudButton>
+        }
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(text))
+{
+    <section class="ph-admin-section">
+        <h2 class="ph-display">Náhled</h2>
+        <AnnouncementBox Kind="kind" Title="@(string.IsNullOrWhiteSpace(title) ? "Nadpis" : title.Trim())" Text="@text" />
+    </section>
+}
+
+@code {
+    private AnnouncementView? current;
+    private AnnouncementKind kind;
+    private string? title;
+    private string? text;
+    private bool notify = true;
+    private IReadOnlyList<string> errors = [];
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        current = await Pinned.GetAsync();
+        if (current is not null)
+        {
+            kind = current.Kind;
+            title = current.Title;
+            text = current.Text;
+        }
+    }
+
+    private async Task PinAsync()
+    {
+        busy = true;
+        try
+        {
+            errors = await Pinned.PinAsync(new AnnouncementEdit(kind, title ?? "", text ?? "", notify));
+            if (errors.Count > 0)
+                return;
+
+            current = await Pinned.GetAsync();
+            Snackbar.Add(notify ? "Připnuto. Hráčům se posílá oznámení." : "Připnuto.", Severity.Success);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        busy = true;
+        try
+        {
+            await Pinned.ClearAsync();
+            current = null;
+            errors = [];
+            Snackbar.Add("Odepnuto. Text zůstal ve formuláři, kdybys ho chtěl(a) připnout znovu.", Severity.Success);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

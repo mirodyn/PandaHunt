@@ -83,15 +83,14 @@ public sealed class PesterStreak(TimeProvider time)
 }
 
 /// <summary>The point deduction for going through the panda's whole <see cref="PandaTalk.AnnoyedChain"/>.</summary>
-public sealed class PandaPestering(GameSettingsStore settings, Scoreboard scoreboard)
+public sealed class PandaPestering(Scoreboard scoreboard)
 {
     public const string Source = "otravovani-pandy";
 
-    /// <summary>Takes the points set in Administrace, at most once per player (0 = no deduction).</summary>
-    public async Task TryPenalizeAsync(string playerId, CancellationToken cancellationToken = default)
-    {
-        var points = settings.Current.PandaPesteringPenaltyPoints;
-        if (points > 0)
-            await scoreboard.AwardOnceAsync(playerId, -points, "Za nasrání pandy", Source, cancellationToken);
-    }
+    /// <summary>How many points the deduction takes.</summary>
+    public const int PenaltyPoints = 1;
+
+    /// <summary>Takes <see cref="PenaltyPoints"/>, at most once per player.</summary>
+    public Task TryPenalizeAsync(string playerId, CancellationToken cancellationToken = default) =>
+        scoreboard.AwardOnceAsync(playerId, -PenaltyPoints, "Za nasrání pandy", Source, cancellationToken);
 }

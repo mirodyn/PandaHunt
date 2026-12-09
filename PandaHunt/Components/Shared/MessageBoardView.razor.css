@@ -93,6 +93,16 @@
         margin-bottom: 0.2rem;
     }
 
+    /* The name and its badges are one item of the header row, centred on each other, so the badges sit right at the name. */
+    .ph-msg .ph-msg-who {
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .ph-msg .ph-msg-who ::deep .ph-badges {
+            margin-left: 0.3rem;
+        }
+
     .ph-msg time {
         color: #555;
         font-size: 0.8rem;

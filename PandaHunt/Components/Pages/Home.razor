@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject GameSchedule Schedule
 @inject GameSettingsStore Settings
+@inject Announcements Pinned
 
 <PageTitle>PandaHunt IV</PageTitle>
 
@@ -14,23 +15,20 @@
     <p class="ph-tagline">Tentokrát pořádně</p>
 
     <nav class="ph-nav" aria-label="Hlavní navigace">
-        <MudButton Href="/sin-slavy" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Síň slávy</MudButton>
-
+        @* The black "Lov" button is the main one: on its own row, as wide as both columns below it. *@
         @if (CanHunt)
         {
-            <MudButton Href="/lov" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large">Lov</MudButton>
+            <MudButton Href="/lov" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Class="ph-nav-main">Lov</MudButton>
         }
         else
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Disabled="true">Lov</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Class="ph-nav-main" Disabled="true">Lov</MudButton>
         }
 
+        <MudButton Href="/sin-slavy" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Síň slávy</MudButton>
         <MudButton Href="/zebricek" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Žebříček</MudButton>
-
-        <form action="@AccountEndpoints.LogoutPath" method="post">
-            <AntiforgeryToken />
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Odhlásit se</MudButton>
-        </form>
+        <MudButton Href="/ucet" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Profil</MudButton>
+        <MudButton Href="/pravidla" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large">Pravidla</MudButton>
     </nav>
 
     <p class="ph-status">
@@ -38,6 +36,12 @@
         <AuthorizeView> · Lovec <a href="/ucet" title="Můj účet"><strong>@context.User.Identity?.Name</strong></a></AuthorizeView>
         <AuthorizeView Roles="@AppRoles.Admin"> · <a href="/admin">Administrace</a></AuthorizeView>
     </p>
+
+    @* The pinned announcement (admin tab "Připnutá zpráva"); nothing at all when there is none. *@
+    @if (announcement is not null)
+    {
+        <AnnouncementBox Kind="announcement.Kind" Title="@announcement.Title" Text="@announcement.Text" />
+    }
 
     <MessageBoardView />
 </main>
@@ -59,6 +63,7 @@
     private Timer? scheduleTimer;
     private bool isAdmin;
     private bool uiHidden;
+    private AnnouncementView? announcement;
 
     // Open while the hunt runs and afterwards (to see the results); admins can always preview it.
     private bool CanHunt => Schedule.IsHuntOpen || Schedule.IsHuntOver || isAdmin;
@@ -74,6 +79,8 @@
     protected override async Task OnInitializedAsync()
     {
         Settings.Changed += OnSettingsChanged;
+        Pinned.Changed += OnAnnouncementChanged;
+        announcement = await Pinned.GetAsync();
         isAdmin = (await AuthenticationState).User.IsInRole(AppRoles.Admin);
     }
 
@@ -87,9 +94,24 @@
     // An admin changed the settings: update right away.
     private void OnSettingsChanged() => _ = InvokeAsync(StateHasChanged);
 
+    // An admin pinned, changed or took down the announcement: show it right away.
+    private void OnAnnouncementChanged() => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            announcement = await Pinned.GetAsync();
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit went away while reloading.
+        }
+    });
+
     public void Dispose()
     {
         Settings.Changed -= OnSettingsChanged;
+        Pinned.Changed -= OnAnnouncementChanged;
         scheduleTimer?.Dispose();
     }
 }

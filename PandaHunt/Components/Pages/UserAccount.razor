@@ -4,6 +4,9 @@
 @using System.Security.Claims
 @inject NotificationPreferences Preferences
 @inject GameSchedule Schedule
+@inject Badges Badges
+@inject Teams Teams
+@inject Scoreboard Scoreboard
 @inject NavigationManager Navigation
 
 <PageTitle>Můj účet · PandaHunt IV</PageTitle>
@@ -28,6 +31,27 @@
             }
         </dl>
         <p class="ph-acc-hint">Přezdívku nebo e-mail ti změní organizátor.</p>
+    </section>
+
+    <section class="ph-acc-card">
+        <h2 class="ph-display">Odznaky</h2>
+        @if (myBadges.Count == 0)
+        {
+            <p>Zatím žádné nemáš. Odznaky se zobrazují vedle tvého jména v žebříčku a ve vzkazech.</p>
+        }
+        else
+        {
+            <ul class="ph-acc-badges">
+                @foreach (var kind in myBadges)
+                {
+                    var info = Badges.Info(kind);
+                    <li>
+                        <span class="ph-acc-badge-icon"><BadgeIcon Kind="kind" /></span>
+                        <span><strong>@info.Title</strong><br />@info.Description</span>
+                    </li>
+                }
+            </ul>
+        }
     </section>
 
     <section class="ph-acc-card">
@@ -77,6 +101,7 @@
     private DateTime? registeredAt;
     private NotificationState? state;
     private bool passwordChanged;
+    private IReadOnlyList<BadgeKind> myBadges = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,6 +112,7 @@
         passwordChanged = Navigation.Uri.Contains("heslo=zmeneno", StringComparison.Ordinal);
 
         Preferences.Changed += OnChanged;
+        Scoreboard.Changed += OnChanged; // badges follow the leaderboard
         await LoadAsync();
     }
 
@@ -95,6 +121,10 @@
         state = await Preferences.GetAsync(userId);
         email = state?.Email ?? email;
         registeredAt = await Preferences.GetRegisteredAtAsync(userId);
+
+        var playerId = await Teams.GetPlayerIdAsync((await AuthenticationState).User);
+        var all = await Badges.GetAllAsync();
+        myBadges = playerId is not null && all.TryGetValue(playerId, out var mine) ? mine : [];
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>
@@ -110,5 +140,9 @@
         }
     });
 
-    public void Dispose() => Preferences.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Preferences.Changed -= OnChanged;
+        Scoreboard.Changed -= OnChanged;
+    }
 }

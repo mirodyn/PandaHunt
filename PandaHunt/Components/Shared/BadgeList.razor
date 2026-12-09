@@ -1,0 +1,23 @@
+@*
+    A player's badges as small pictures next to their name. Hover, focus or tap one for what it means.
+    Stops clicks, so putting it inside a clickable row (the leaderboard) doesn't open the row.
+*@
+@if (Kinds is { Count: > 0 })
+{
+    <span class="ph-badges" @onclick:stopPropagation="true">
+        @foreach (var kind in Kinds)
+        {
+            var info = Badges.Info(kind);
+            <MudTooltip Text="@($"{info.Title}: {info.Description}")" ShowOnHover="true" ShowOnFocus="true" ShowOnClick="true" Arrow="true">
+                <span class="ph-badge" role="img" tabindex="0" aria-label="@($"{info.Title}: {info.Description}")">
+                    <BadgeIcon Kind="kind" />
+                </span>
+            </MudTooltip>
+        }
+    </span>
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<BadgeKind>? Kinds { get; set; }
+}

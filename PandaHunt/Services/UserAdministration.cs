@@ -14,15 +14,16 @@ public sealed record UserRow(
     bool IsConfiguredAdmin,
     int MessageCount,
     string PlayerId,
-    string? TeamName);
+    string? TeamName,
+    bool GoldenPanda = false);
 
-public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin);
+public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin, bool GoldenPanda = false);
 
 /// <summary>
 /// Player management for the admin page. Each call uses its own scope, so a long-lived admin page
 /// never works with stale Identity/EF state. Methods return Czech error messages; empty means success.
 /// </summary>
-public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstrap bootstrap, MessageBoard board, Scoreboard scoreboard, Teams teams)
+public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstrap bootstrap, MessageBoard board, Scoreboard scoreboard, Teams teams, Badges badges)
 {
     public async Task<IReadOnlyList<UserRow>> ListAsync()
     {
@@ -46,12 +47,13 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
                 MessageCount = db.Messages.Count(m => m.AuthorId == u.Id),
                 u.PlayerId,
                 TeamName = u.Player!.IsTeam ? u.Player.Name : null,
+                GoldenPanda = db.PlayerBadges.Any(b => b.PlayerId == u.PlayerId && b.Kind == BadgeKind.GoldenPanda),
             })
             .ToListAsync();
 
         return users
             .Select(u => new UserRow(u.Id, u.UserName ?? "", u.Email, u.RegisteredAtUtc, u.IsAdmin,
-                bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName))
+                bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName, u.GoldenPanda))
             .ToList();
     }
 
@@ -115,6 +117,9 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
                 Collect(errors, await users.UpdateSecurityStampAsync(user));
             }
         }
+
+        if (errors.Count == 0)
+            await badges.SetAsync(user.PlayerId, BadgeKind.GoldenPanda, edit.GoldenPanda); // refreshes open pages itself
 
         if (renamed)
             board.NotifyChanged();

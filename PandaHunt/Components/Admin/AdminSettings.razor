@@ -1,4 +1,4 @@
-@* Game settings: phases, entry code and date/time switches. Saved to the DB and applied immediately. *@
+@* Game settings: phase 0 code, registration and hunt dates. Saved to the DB and applied immediately. *@
 @implements IDisposable
 @inject GameSettingsStore Store
 @inject GameSchedule Schedule
@@ -22,14 +22,6 @@
                   Immediate="true"
                   HelperText="@CodeHelp"
                   Class="ph-admin-code" />
-    <MudNumericField T="int"
-                     @bind-Value="phase0Bonus"
-                     Label="Bonus za registraci (body)"
-                     Variant="Variant.Outlined"
-                     Min="0"
-                     Max="GameSettings.MaxBonusPoints"
-                     HelperText="Dostane ho každý, kdo se zaregistruje, dokud je fáze 0 zapnutá (tedy kdo našel kód). 0 = žádný bonus."
-                     Class="ph-admin-narrow mt-4" />
 </section>
 
 <section class="ph-admin-section">
@@ -38,56 +30,14 @@
         <DateTimeSetting Label="Otevírá se" @bind-Value="registrationOpens" HelperText="Prázdné = otevřená hned" />
         <DateTimeSetting Label="Zavírá se" @bind-Value="registrationCloses" HelperText="Prázdné = nezavírá se" />
     </div>
-    <MudNumericField T="int"
-                     @bind-Value="firstPlayerBonus"
-                     Label="Bonus pro prvního registrovaného (body)"
-                     Variant="Variant.Outlined"
-                     Min="0"
-                     Max="GameSettings.MaxBonusPoints"
-                     HelperText="Dostane ho úplně první hráč, který se zaregistruje (admini se nepočítají). 0 = žádný bonus."
-                     Class="ph-admin-narrow mt-4" />
 </section>
 
 <section class="ph-admin-section">
     <h2 class="ph-display">Lov</h2>
+    <p>Lov běží od otevření registrace. Tady stačí nastavit, kdy končí.</p>
     <div class="ph-admin-grid">
-        <DateTimeSetting Label="Začíná" @bind-Value="huntStarts" HelperText="Prázdné = lov není naplánovaný" />
         <DateTimeSetting Label="Končí" @bind-Value="huntEnds" HelperText="Prázdné = nekončí" />
     </div>
-    <MudTextField T="string"
-                  @bind-Value="huntIntro"
-                  Label="Úvodní text na stránce Lov"
-                  Variant="Variant.Outlined"
-                  Lines="7"
-                  MaxLength="GameSettings.MaxHuntIntroLength"
-                  Placeholder="@GameSettings.SampleHuntIntro"
-                  HelperText="Odstavce odděl prázdným řádkem. Prázdné = ukázkový text (vidíš ho šedě)."
-                  Class="mt-4" />
-</section>
-
-<section class="ph-admin-section">
-    <h2 class="ph-display">Panda na úvodní stránce</h2>
-    <p>Minihra na úvodní stránce: klik na prázdné místo vypěstuje bambus a panda ho sní. Kdo jí dá @PandaFeeding.Goal bambusů
-        (a mezi dvěma nečeká víc než @((int)PandaFeeding.Timeout.TotalSeconds) s), dostane body – každý jen jednou.</p>
-    <MudNumericField T="int"
-                     @bind-Value="pandaFeedingBonus"
-                     Label="Body za nakrmení pandy"
-                     Variant="Variant.Outlined"
-                     Min="0"
-                     Max="GameSettings.MaxBonusPoints"
-                     HelperText="0 = minihra jde hrát, ale body nedává."
-                     Class="ph-admin-narrow" />
-    <p class="mt-4">A naopak: kdo na pandu klikne víc než @PandaTalk.PatienceClicks× (bez @((int)PandaTalk.CalmDown.TotalSeconds)s pauzy),
-        začne ji otravovat. Kdo projde celým řetězcem jejích naštvaných vět (@PandaTalk.AnnoyedChain.Count), přijde o body – každý jen jednou.
-        Texty jsou v souboru Services/PandaTalk.cs.</p>
-    <MudNumericField T="int"
-                     @bind-Value="pandaPesteringPenalty"
-                     Label="Srážka za otravování pandy (body)"
-                     Variant="Variant.Outlined"
-                     Min="0"
-                     Max="GameSettings.MaxBonusPoints"
-                     HelperText="Kolik bodů se strhne. 0 = žádná srážka."
-                     Class="ph-admin-narrow" />
 </section>
 
 @if (errors.Count > 0)
@@ -108,15 +58,9 @@
 @code {
     private bool phase0Enabled;
     private string? code;
-    private int phase0Bonus;
-    private int firstPlayerBonus;
-    private int pandaFeedingBonus;
-    private int pandaPesteringPenalty;
     private DateTime? registrationOpens;
     private DateTime? registrationCloses;
-    private DateTime? huntStarts;
     private DateTime? huntEnds;
-    private string? huntIntro;
 
     private IReadOnlyList<string> errors = [];
     private bool saving;
@@ -160,15 +104,9 @@
         var s = Store.Current;
         phase0Enabled = s.Phase0Enabled;
         code = s.Phase0Code;
-        phase0Bonus = s.Phase0BonusPoints;
-        firstPlayerBonus = s.FirstPlayerBonusPoints;
-        pandaFeedingBonus = s.PandaFeedingBonusPoints;
-        pandaPesteringPenalty = s.PandaPesteringPenaltyPoints;
         registrationOpens = Schedule.ToLocal(s.RegistrationOpensAt);
         registrationCloses = Schedule.ToLocal(s.RegistrationClosesAt);
-        huntStarts = Schedule.ToLocal(s.HuntStartsAt);
         huntEnds = Schedule.ToLocal(s.HuntEndsAt);
-        huntIntro = s.HuntIntro;
         errors = [];
     }
 
@@ -180,15 +118,9 @@
             var s = Store.Edit();
             s.Phase0Enabled = phase0Enabled;
             s.Phase0Code = code ?? "";
-            s.Phase0BonusPoints = phase0Bonus;
-            s.FirstPlayerBonusPoints = firstPlayerBonus;
-            s.PandaFeedingBonusPoints = pandaFeedingBonus;
-            s.PandaPesteringPenaltyPoints = pandaPesteringPenalty;
             s.RegistrationOpensAt = Schedule.FromLocal(registrationOpens);
             s.RegistrationClosesAt = Schedule.FromLocal(registrationCloses);
-            s.HuntStartsAt = Schedule.FromLocal(huntStarts);
             s.HuntEndsAt = Schedule.FromLocal(huntEnds);
-            s.HuntIntro = string.IsNullOrWhiteSpace(huntIntro) ? null : huntIntro.Trim();
 
             errors = await Store.SaveAsync(s);
             if (errors.Count == 0)

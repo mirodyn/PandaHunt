@@ -18,13 +18,15 @@ public sealed class GameSchedule(GameSettingsStore settings, TimeProvider time, 
     public DateTimeOffset Now => time.GetUtcNow();
 
     public DateTimeOffset? RegistrationOpensAt => Current.RegistrationOpensAt;
-    public DateTimeOffset? HuntStartsAt => Current.HuntStartsAt;
+
+    /// <summary>The hunt has no start of its own: it runs from the moment registration opens (null = from the beginning).</summary>
+    public DateTimeOffset? HuntStartsAt => Current.RegistrationOpensAt;
 
     public bool IsRegistrationOpen => IsWithin(Current.RegistrationOpensAt, Current.RegistrationClosesAt);
 
     public bool IsRegistrationClosed => Current.RegistrationClosesAt is { } closes && Now >= closes;
 
-    public bool IsHuntOpen => Current.HuntStartsAt is not null && IsWithin(Current.HuntStartsAt, Current.HuntEndsAt);
+    public bool IsHuntOpen => IsWithin(Current.RegistrationOpensAt, Current.HuntEndsAt);
 
     public bool IsHuntOver => Current.HuntEndsAt is { } ends && Now >= ends;
 

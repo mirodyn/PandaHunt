@@ -1,0 +1,26 @@
+@*
+    The announcement pinned above the message board (Services/Announcements.cs): a coloured box of its own with the kind's
+    icon, the title and the text. Also used for the preview on the admin tab.
+*@
+@{
+    var style = Announcements.StyleOf(Kind);
+}
+<aside class="ph-ann @style.CssClass" aria-label="@($"{style.Label}: {Title}")">
+    <MudIcon Icon="@style.Icon" Class="ph-ann-icon" />
+    <div class="ph-ann-body">
+        <div class="ph-ann-kicker">@style.Label</div>
+        <h2 class="ph-display ph-ann-title">@Title</h2>
+        <p class="ph-ann-text">@Text</p>
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired]
+    public AnnouncementKind Kind { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+}

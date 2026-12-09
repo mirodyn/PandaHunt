@@ -58,16 +58,12 @@ else
             @* DOM order = phone order (intro, buttons, tasks); on wider screens the grid in
                Hunt.razor.css puts intro and buttons in the right-hand column. *@
             <div class="ph-hunt-intro">
-                @foreach (var paragraph in IntroParagraphs)
-                {
-                    <p>@paragraph</p>
-                }
+                <p>Vítej na lovu! Každý měsíc na tebe čeká jeden nový úkol. Za splněné úkoly sbíráš body a postupně se blížíš k pandě.</p>
+                <p>Křížek u úkolu znamená, že ho ještě nemáš splněný. Fajfka, že je hotovo.</p>
             </div>
 
             <nav class="ph-hunt-buttons" aria-label="Další stránky">
                 <MudButton Href="/pravidla" Variant="Variant.Outlined" Color="Color.Primary">Pravidla</MudButton>
-                <MudButton Href="/oznameni" Variant="Variant.Outlined" Color="Color.Primary">Oznámení</MudButton>
-                <MudButton Href="/ucet" Variant="Variant.Outlined" Color="Color.Primary">Můj účet</MudButton>
             </nav>
 
             <div class="ph-hunt-main">
@@ -206,13 +202,8 @@ else
         { IsHuntOpen: true } => null,
         { IsHuntOver: true } => "Lov skončil. Díky všem, kdo se zúčastnili!",
         { HuntStartsAt: { } start } => $"Náhled pro admina – hráči tuhle stránku uvidí od {Schedule.Format(start)}.",
-        _ => "Náhled pro admina – hráči tuhle stránku uvidí, až nastavíš začátek lovu.",
+        _ => "Náhled pro admina – hráči tuhle stránku uvidí, až se otevře registrace.",
     };
-
-    private IEnumerable<string> IntroParagraphs =>
-        (string.IsNullOrWhiteSpace(Settings.Current.HuntIntro) ? GameSettings.SampleHuntIntro : Settings.Current.HuntIntro)
-            .ReplaceLineEndings("\n")
-            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     protected override async Task OnInitializedAsync()
     {

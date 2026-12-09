@@ -42,6 +42,7 @@
     <RowTemplate>
         <MudTd DataLabel="Přezdívka">
             <strong>@context.UserName</strong>
+            <BadgeList Kinds="@(context.GoldenPanda ? [BadgeKind.GoldenPanda] : null)" />
             @if (context.IsAdmin)
             {
                 <span class="ph-pill on ph-pill-small">admin</span>

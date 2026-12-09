@@ -27,21 +27,24 @@
     font-size: 0.85rem;
 }
 
-/* Two buttons per row (2 × 11rem + gap), one per row on narrow phones. */
+/* Two columns of buttons, with the main "Lov" button across both on top. */
 .ph-nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+    width: 100%;
     max-width: 24rem;
 }
 
-    .ph-nav form {
-        display: contents;
+    /* "Lov" takes both columns. */
+    .ph-nav ::deep .ph-nav-main {
+        grid-column: 1 / -1;
+        padding-block: 0.9rem;
+        font-size: 1.15rem;
     }
 
     .ph-nav ::deep .mud-button-root {
-        min-width: 11rem;
+        min-width: 0;
         border-width: 3px;
         font-weight: 700;
         letter-spacing: 0.08em;

@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @implements IDisposable
 @using System.Security.Claims
+@inject Badges Badges
 @inject Scoreboard Scoreboard
 @inject Teams Teams
 @inject GameSchedule Schedule
@@ -53,6 +54,7 @@
                         <td class="ph-display ph-rank-place">@row.Rank.</td>
                         <td class="ph-rank-name">
                             <button type="button" class="ph-rank-player" @onclick="() => ShowPlayerAsync(row, isMe)" @onclick:stopPropagation="true">@row.PlayerName</button>
+                            <BadgeList Kinds="BadgesOf(row.PlayerId)" />
                             @if (isMe)
                             {
                                 <span class="ph-pill ph-pill-small ph-rank-me">ty</span>
@@ -77,6 +79,7 @@
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private IReadOnlyList<Standing>? standings;
+    private IReadOnlyDictionary<string, IReadOnlyList<BadgeKind>> badges = new Dictionary<string, IReadOnlyList<BadgeKind>>();
     private string? currentUserId;
 
     private string Note => Schedule switch
@@ -92,7 +95,10 @@
         Scoreboard.Changed += OnScoreboardChanged;
         Settings.Changed += OnSettingsChanged;
         standings = await Scoreboard.GetStandingsAsync();
+        badges = await Badges.GetAllAsync(standings);
     }
+
+    private IReadOnlyList<BadgeKind>? BadgesOf(string playerId) => badges.GetValueOrDefault(playerId);
 
     // Anyone can open anyone's point log.
     private async Task ShowPlayerAsync(Standing row, bool isMe)
@@ -119,6 +125,7 @@
         try
         {
             standings = await Scoreboard.GetStandingsAsync();
+            badges = await Badges.GetAllAsync(standings);
             StateHasChanged();
         }
         catch (ObjectDisposedException)

@@ -1,0 +1,73 @@
+/* One colour per kind (--ann: border, icon and kicker; --ann-bg: the tinted background), the rest is shared. */
+.ph-ann {
+    --ann: #1565c0;
+    --ann-bg: #e3f2fd;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    width: 100%;
+    margin: 0 0 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 3px solid var(--ann);
+    background: var(--ann-bg);
+    color: #1b1b1b;
+    text-align: left;
+}
+
+.ph-ann-info {
+    --ann: #1565c0;
+    --ann-bg: #e3f2fd;
+}
+
+.ph-ann-tip {
+    --ann: #2e7d32;
+    --ann-bg: #e8f5e9;
+}
+
+.ph-ann-warning {
+    --ann: #e65100;
+    --ann-bg: #fff3e0;
+}
+
+.ph-ann-maintenance {
+    --ann: #5e35b1;
+    --ann-bg: #ede7f6;
+}
+
+.ph-ann-news {
+    --ann: #00838f;
+    --ann-bg: #e0f7fa;
+}
+
+.ph-ann ::deep .ph-ann-icon {
+    flex: none;
+    width: 2.2rem;
+    height: 2.2rem;
+    color: var(--ann);
+}
+
+.ph-ann-body {
+    min-width: 0;
+}
+
+.ph-ann-kicker {
+    color: var(--ann);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.ph-ann-title {
+    margin: 0.1rem 0 0.35rem;
+    font-size: 1.9rem;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+.ph-ann-text {
+    margin: 0;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

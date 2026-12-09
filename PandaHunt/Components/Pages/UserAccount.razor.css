@@ -65,3 +65,29 @@
 .ph-acc-warning {
     background: #ff9100;
 }
+
+.ph-acc-badges {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+}
+
+    .ph-acc-badges li {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        line-height: 1.35;
+    }
+
+.ph-acc-badge-icon {
+    flex: none;
+    display: inline-flex;
+}
+
+    .ph-acc-badge-icon ::deep .ph-badge-svg {
+        display: block;
+        width: auto;
+        height: 2.6rem;
+    }
