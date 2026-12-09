@@ -1,9 +1,8 @@
 .zod-download {
-    margin: 0;
+    margin: 0.6rem 0;
     text-align: center;
-    font-size: 0.85rem;
 }
 
-    .zod-download a {
-        color: inherit;
-    }
+.zod-picture {
+    border: none;
+}

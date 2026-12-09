@@ -35,6 +35,7 @@ public static class TaskFiles
         // Tasks/Zodiac (page: Components/Pages/Tasks/Zodiac.razor). The picture of hint 3 opens only once that hint is bought.
         ["hadanka-1"] = new("/lov/hadanka-1",
         [
+            new("cipher.svg", "image/svg+xml", 0),
             new("cipher.png", "image/png", 0, "sifra.png"),
             new("hint.png", "image/png", 0, Hint: 3),
         ], IsPuzzle: true),

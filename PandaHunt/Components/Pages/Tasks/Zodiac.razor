@@ -14,14 +14,17 @@
 <TaskShell Context="task" Wide="true" ShowRules="false" ShowHeading="false">
     <PuzzleShell Info="task" Check="Check" HintPrices="HintPrices">
         <ChildContent>
+            <p class="ph-wh-lead">Toto je pořádně zamotané čtení</p>
             <div class="ph-wh-stage">
-                <img class="ph-wh-picture" src="@TaskFiles.Url(SetKey, "cipher.png")" alt="Šifra: mřížka symbolů, písmen a čísel" />
+                <img class="ph-wh-picture zod-picture" src="@TaskFiles.Url(SetKey, "cipher.svg")" alt="Šifra: mřížka symbolů, písmen a čísel" />
             </div>
-            <p class="zod-download">
-                <a href="@TaskFiles.Url(SetKey, "cipher.png")" download="sifra.png">
-                    <MudIcon Icon="@Icons.Material.Filled.Download" Size="Size.Small" /> Stáhnout obrázek
-                </a>
-            </p>
+            <div class="zod-download">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
+                           Href="@TaskFiles.Url(SetKey, "cipher.png")" Class="zod-download-btn"
+                           UserAttributes="@(new Dictionary<string, object> { ["download"] = "sifra.png" })">
+                    Stáhnout k tisku
+                </MudButton>
+            </div>
         </ChildContent>
         <HintContent Context="hint">
             @switch (hint)

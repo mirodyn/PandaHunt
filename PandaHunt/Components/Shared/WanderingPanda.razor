@@ -79,6 +79,8 @@
     private string? playerId;
     private bool isAdmin;
 
+    private static readonly TimeSpan PenaltyDelay = TimeSpan.FromMilliseconds(1500);
+
     /// <summary>What the browser gets back after each eaten bamboo: how many dots to colour.</summary>
     public sealed record FeedState(int Count, int Goal);
 
@@ -114,8 +116,17 @@
         var (text, annoyed, chainFinished) = pester.Clicked();
 
         // Went through the whole annoyed chain: that costs a point (only players, only once).
+        // The deduction (and the popup it triggers) waits a moment so the last line stays readable.
         if (chainFinished && playerId is not null && !isAdmin)
-            await Pestering.TryPenalizeAsync(playerId);
+        {
+            var pestering = Pestering;
+            var player = playerId;
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(PenaltyDelay);
+                await pestering.TryPenalizeAsync(player);
+            });
+        }
         return new PandaReply(text, annoyed);
     }
 

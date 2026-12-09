@@ -291,6 +291,15 @@ body:has(.ph-wh-fill) .ph-nudge {
     margin-top: 0;
 }
 
+/* A line above the picture of a phase (e.g. "Pomoz Ethel"). */
+.ph-wh-lead {
+    margin: 0 0 0.4rem;
+    text-align: center;
+    font-family: "Bebas Neue", "Impact", sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+}
+
 .ph-wh-inputs {
     display: flex;
     justify-content: center;
@@ -310,6 +319,11 @@ body:has(.ph-wh-fill) .ph-nudge {
     letter-spacing: 0.1em;
     text-align: center;
 }
+
+    .ph-wh-input::placeholder {
+        color: #777;
+        letter-spacing: 0.05em;
+    }
 
     .ph-wh-input:focus {
         outline: 3px solid #000;
