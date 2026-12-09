@@ -1,3 +1,27 @@
+/* ---------- Colour tokens ----------
+   The app is black and white; these few accents are the only colour. Use the tokens, not the hex values. */
+:root {
+    --ph-alert: #ff9100;      /* warnings and "pay attention" strips */
+    --ph-ok: #8bc34a;         /* confirmations */
+    --ph-gold: #ffc107;       /* golden star and golden badges */
+    --ph-gold-dark: #ff8f00;
+    --ph-gold-light: #fff3c4;
+}
+
+/* ---------- Button shadows ----------
+   Large tile-like buttons (main-page tiles, the Start button, the task tiles) have the hard black shadow.
+   All ordinary buttons get a soft, light one; plain text buttons none. */
+.mud-button-filled:not(.mud-disabled),
+.mud-button-outlined:not(.mud-disabled) {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+    .mud-button-filled:not(.mud-disabled):hover,
+    .mud-button-outlined:not(.mud-disabled):hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
 /* ---------- Base ---------- */
 
 html, body {
@@ -284,7 +308,7 @@ a {
 
 .ph-admin-error {
     padding: 0.5rem 0.8rem;
-    background: #ff9100;
+    background: var(--ph-alert);
     border: 2px solid #000;
     font-weight: 500;
 }
@@ -545,9 +569,9 @@ a {
     }
 
 .ph-star-gold {
-    --star-rim: #ff8f00;
-    --star-body: #ffc107;
-    --star-shine: #fff3c4;
+    --star-rim: var(--ph-gold-dark);
+    --star-body: var(--ph-gold);
+    --star-shine: var(--ph-gold-light);
     --star-number: #5d3a00;
 }
 

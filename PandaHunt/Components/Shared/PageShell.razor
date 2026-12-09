@@ -25,7 +25,8 @@
         @if (ShowBackLink)
         {
             <div class="ph-card-footer">
-                <MudButton Href="@BackHref" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">@BackText</MudButton>
+                <MudButton Href="@BackHref" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack"
+                           UserAttributes="@(BackToPrevious ? BackAttributes : null)">@BackText</MudButton>
             </div>
         }
     </div>
@@ -41,6 +42,12 @@
 
     [Parameter]
     public string BackHref { get; set; } = "/";
+
+    /// <summary>The back button returns to the page the player came from (back.js); <see cref="BackHref"/> is only the fallback.</summary>
+    [Parameter]
+    public bool BackToPrevious { get; set; }
+
+    private static readonly Dictionary<string, object> BackAttributes = new() { ["data-ph-back"] = "" };
 
     [Parameter]
     public string BackText { get; set; } = "Zpět na úvod";

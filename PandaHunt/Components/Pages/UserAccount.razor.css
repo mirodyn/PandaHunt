@@ -59,11 +59,11 @@
 }
 
 .ph-acc-ok {
-    background: #8bc34a;
+    background: var(--ph-ok);
 }
 
 .ph-acc-warning {
-    background: #ff9100;
+    background: var(--ph-alert);
 }
 
 .ph-acc-badges {

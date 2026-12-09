@@ -55,6 +55,41 @@
         background-color: #000;
     }
 
+    /* Tile buttons: hard shadow; they lift on hover and sink when pressed. */
+    .ph-nav ::deep .mud-button-root:not(.mud-disabled) {
+        box-shadow: 4px 4px 0 #000;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+
+        .ph-nav ::deep .mud-button-root:not(.mud-disabled):hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 #000;
+        }
+
+        .ph-nav ::deep .mud-button-root:not(.mud-disabled):active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+    /* The black "Lov" button: a black shadow would melt into it, so a white gap comes first. */
+    .ph-nav ::deep .mud-button-filled:not(.mud-disabled) {
+        box-shadow: 3px 3px 0 #fff, 6px 6px 0 #000;
+    }
+
+        .ph-nav ::deep .mud-button-filled:not(.mud-disabled):hover {
+            box-shadow: 4px 4px 0 #fff, 8px 8px 0 #000;
+        }
+
+        .ph-nav ::deep .mud-button-filled:not(.mud-disabled):active {
+            box-shadow: 1px 1px 0 #fff, 2px 2px 0 #000;
+        }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ph-nav ::deep .mud-button-root {
+            transition: none;
+        }
+    }
+
     .ph-nav ::deep .mud-button-root.mud-disabled {
         background-color: #e6e6e6;
     }

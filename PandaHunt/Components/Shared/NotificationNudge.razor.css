@@ -6,7 +6,7 @@
     align-items: center;
     gap: 0.9rem;
     padding: 0.7rem 1rem;
-    background: #ff9100;
+    background: var(--ph-alert);
     color: #000;
     border-bottom: 3px solid #000;
 }

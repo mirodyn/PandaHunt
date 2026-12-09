@@ -32,7 +32,7 @@
 
     case PageState.Admin:
         <PageTitle>Body na zemi · PandaHunt IV</PageTitle>
-        <PageShell Title="Body na zemi" BackHref="/admin" BackText="Do administrace">
+        <PageShell Title="Body na zemi" BackHref="/admin" BackText="Zpět do administrace">
             <p class="ph-banner">Náhled pro admina – jako admin body nedostaneš.</p>
             @if (floorCode is null)
             {
@@ -55,7 +55,7 @@
 
     default:
         <PageTitle>Body na zemi · PandaHunt IV</PageTitle>
-        <PageShell Title="Body na zemi" BackHref="/lov" BackText="Na lov">
+        <PageShell Title="Body na zemi" BackHref="/lov" BackText="Zpět na lov">
             @switch (state)
             {
                 case PageState.Claiming:
