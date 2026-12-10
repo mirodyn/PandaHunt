@@ -41,13 +41,17 @@
         }
         else
         {
+            <p class="ph-acc-hint">Každý odznak si můžeš zapnout nebo vypnout. Vypnutý odznak ti zůstane, jen ho nikdo neuvidí u tvého jména.</p>
             <ul class="ph-acc-badges">
-                @foreach (var kind in myBadges)
+                @foreach (var owned in myBadges)
                 {
-                    var info = Badges.Info(kind);
-                    <li>
-                        <span class="ph-acc-badge-icon"><BadgeIcon Kind="kind" /></span>
-                        <span><strong>@info.Title</strong><br />@info.Description</span>
+                    var info = Badges.Info(owned.Kind);
+                    <li class="@(owned.Visible ? null : "off")">
+                        <span class="ph-acc-badge-icon"><BadgeIcon Kind="owned.Kind" /></span>
+                        <span class="ph-acc-badge-text"><strong>@info.Title</strong><br />@info.Description</span>
+                        <MudSwitch T="bool" Value="owned.Visible" ValueChanged="visible => SetBadgeAsync(owned.Kind, visible)"
+                                   Color="Color.Primary" Class="ph-acc-badge-switch"
+                                   aria-label="@($"Zobrazovat odznak {info.Title}")" />
                     </li>
                 }
             </ul>
@@ -101,7 +105,8 @@
     private DateTime? registeredAt;
     private NotificationState? state;
     private bool passwordChanged;
-    private IReadOnlyList<BadgeKind> myBadges = [];
+    private IReadOnlyList<OwnedBadge> myBadges = [];
+    private string? playerId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -122,9 +127,14 @@
         email = state?.Email ?? email;
         registeredAt = await Preferences.GetRegisteredAtAsync(userId);
 
-        var playerId = await Teams.GetPlayerIdAsync((await AuthenticationState).User);
-        var all = await Badges.GetAllAsync();
-        myBadges = playerId is not null && all.TryGetValue(playerId, out var mine) ? mine : [];
+        playerId = await Teams.GetPlayerIdAsync((await AuthenticationState).User);
+        myBadges = playerId is null ? [] : await Badges.GetOwnedAsync(playerId);
+    }
+
+    private async Task SetBadgeAsync(BadgeKind kind, bool visible)
+    {
+        if (playerId is not null)
+            await Badges.SetVisibleAsync(playerId, kind, visible); // reloads this page through Scoreboard.Changed
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>

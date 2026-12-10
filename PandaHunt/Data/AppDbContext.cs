@@ -27,6 +27,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
     public DbSet<PlayerBadge> PlayerBadges => Set<PlayerBadge>();
 
+    public DbSet<HiddenBadge> HiddenBadges => Set<HiddenBadge>();
+
+    public DbSet<BadgeWindow> BadgeWindows => Set<BadgeWindow>();
+
     public DbSet<Announcement> Announcements => Set<Announcement>();
 
     public DbSet<FloorCode> FloorCodes => Set<FloorCode>();
@@ -190,6 +194,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithMany()
                 .HasForeignKey(b => b.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<HiddenBadge>(badge =>
+        {
+            badge.HasKey(b => new { b.PlayerId, b.Kind });
+            badge.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
+            badge.HasOne(b => b.Player)
+                .WithMany()
+                .HasForeignKey(b => b.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<BadgeWindow>(window =>
+        {
+            window.Property(w => w.Kind).HasConversion<string>().HasMaxLength(20);
+            window.HasIndex(w => w.StartsAtUtc);
         });
 
         builder.Entity<PuzzleProgress>(progress =>

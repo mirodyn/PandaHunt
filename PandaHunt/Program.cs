@@ -90,6 +90,7 @@ builder.Services.AddSingleton<RegistrationBonuses>();
 builder.Services.AddSingleton<PandaFeeding>();
 builder.Services.AddSingleton<PandaPestering>();
 builder.Services.AddSingleton<Badges>();
+builder.Services.AddSingleton<HallFrames>();
 builder.Services.AddSingleton<Announcements>();
 builder.Services.AddSingleton<BonusEvents>();
 builder.Services.AddSingleton<FloorCodes>();

@@ -252,6 +252,30 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PandaHunt.Data.BadgeWindow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("EndsAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartsAtUtc");
+
+                    b.ToTable("BadgeWindows");
+                });
+
             modelBuilder.Entity("PandaHunt.Data.BonusEvent", b =>
                 {
                     b.Property<int>("Id")
@@ -409,6 +433,20 @@ namespace PandaHunt.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("GameSettings");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.HiddenBadge", b =>
+                {
+                    b.Property<string>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PlayerId", "Kind");
+
+                    b.ToTable("HiddenBadges");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.HuntTask", b =>
@@ -867,6 +905,17 @@ namespace PandaHunt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Code");
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.HiddenBadge", b =>
+                {
+                    b.HasOne("PandaHunt.Data.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Player");
                 });

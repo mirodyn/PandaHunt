@@ -1,6 +1,8 @@
 @page "/sin-slavy"
 @attribute [Authorize]
 @inject IWebHostEnvironment Environment
+@inject HallFrames Frames
+@inject Teams Teams
 
 <PageTitle>Síň slávy · PandaHunt IV</PageTitle>
 
@@ -10,7 +12,7 @@
     <div class="ph-fame">
         @* Each section of text sits next to one winner's photo; the sides alternate, on phones everything stacks. *@
         <section class="ph-fame-row">
-            @Winner(Winners[0])
+            @Winner(Winners[0], 0)
             <div class="ph-fame-text">
                 <h2 class="ph-display">Trocha historie</h2>
                 <p>Zde vidíte vítěze tří posledních Pandahuntů, při kterých se soutěžilo o skutečnou fyzickou pandu. (Vítku, za tu tvou se omlouvám 😀.)</p>
@@ -28,7 +30,7 @@
         </section>
 
         <section class="ph-fame-row">
-            @Winner(Winners[1])
+            @Winner(Winners[1], 1)
             <div class="ph-fame-text">
                 <h2 class="ph-display">Proč zrovna Panda?</h2>
                 <p>
@@ -40,7 +42,7 @@
         </section>
 
         <section class="ph-fame-row">
-            @Winner(Winners[2])
+            @Winner(Winners[2], 2)
             <div class="ph-fame-text">
                 <h2 class="ph-display">A proč to vlastně celý dělám?</h2>
                 <p>
@@ -74,26 +76,125 @@
             .Select(extension => $"img/sin-slavy/{number}{extension}")
             .FirstOrDefault(path => Environment.WebRootFileProvider.GetFileInfo(path).Exists);
 
-    /// <summary>One framed photo with the winner's name and year.</summary>
-    private RenderFragment Winner(WinnerEntry entry) => __builder =>
+    // ===== Flipping the pictures (see Services/HallFrames.cs for what is behind them) =====
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private readonly bool[] flipped = new bool[HallFrames.FrameCount];
+    private readonly bool[] busy = new bool[HallFrames.FrameCount];
+    private readonly HallFlipResult?[] results = new HallFlipResult?[HallFrames.FrameCount];
+
+    private async Task FlipAsync(int frame)
+    {
+        if (busy[frame])
+            return;
+
+        if (flipped[frame])
+        {
+            flipped[frame] = false; // back to the photo; asking again later asks the server again
+            return;
+        }
+
+        busy[frame] = true;
+        try
+        {
+            var user = (await AuthenticationState).User;
+            var playerId = user.IsInRole(AppRoles.Admin) ? null : await Teams.GetPlayerIdAsync(user);
+            if (playerId is null && !user.IsInRole(AppRoles.Admin))
+                return;
+
+            results[frame] = await Frames.FlipAsync(frame, playerId);
+            flipped[frame] = true;
+        }
+        finally
+        {
+            busy[frame] = false;
+        }
+    }
+
+    /// <summary>The text on the back of a flipped picture.</summary>
+    private RenderFragment Back(HallFlipResult? result) => __builder =>
+    {
+        switch (result)
+        {
+            case { Outcome: HallFlipOutcome.Point or HallFlipOutcome.PointAlready }:
+                <PointsBadge Value="result.Points" Signed="true" Class="ph-display ph-flip-points" />
+                <span class="ph-display ph-flip-title">@(result.Outcome == HallFlipOutcome.Point ? "Skrytý bod!" : "Tenhle už máš")</span>
+                <span class="ph-flip-text">@(result.Outcome == HallFlipOutcome.Point ? "Našel(a) ses. Bod je tvůj." : "Bod za tenhle obraz už máš na kontě.")</span>
+                break;
+
+            case { Outcome: HallFlipOutcome.Badge or HallFlipOutcome.BadgeAlready, Badge: { } kind }:
+                var info = Badges.Info(kind);
+                <span class="ph-flip-badge"><BadgeIcon Kind="kind" /></span>
+                <span class="ph-display ph-flip-title">@info.Title</span>
+                <span class="ph-flip-text">@(result.Outcome == HallFlipOutcome.Badge ? "Nový odznak! Najdeš ho v profilu." : "Tenhle odznak už máš.")</span>
+                break;
+
+            case { Outcome: HallFlipOutcome.ComeLater }:
+                <span class="ph-display ph-flip-title">Vrať se později</span>
+                <span class="ph-flip-text">Teď se tu nic neděje. Ale kdo ví, co se tu bude dít za chvíli.</span>
+                break;
+
+            case { Outcome: HallFlipOutcome.HuntNotOpen }:
+                <span class="ph-display ph-flip-title">Lov neběží</span>
+                <span class="ph-flip-text">Teď tu nic nenajdeš.</span>
+                break;
+
+            default:
+                <svg class="ph-flip-web" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                    <g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round">
+                        <path d="M50 50 5 8M50 50 30 2M50 50 70 2M50 50 95 8M50 50 98 40M50 50 98 62M50 50 92 92M50 50 62 98M50 50 38 98M50 50 8 92M50 50 2 62M50 50 2 40" />
+                        <path d="M43 43Q50 40 57 43T60 57Q50 60 40 57T43 43" />
+                        <path d="M34 34Q50 28 66 34T72 66Q50 72 28 66T34 34" />
+                        <path d="M22 22Q50 14 78 22T86 78Q50 86 14 78T22 22" />
+                        <path d="M11 12Q50 2 89 12T96 90Q50 98 4 90T11 12" />
+                    </g>
+                </svg>
+                <span class="ph-display ph-flip-title">Jen pavučina</span>
+                <span class="ph-flip-text">Tady nic není. Aspoň si pavouk nestěžuje.</span>
+                break;
+        }
+        if (result?.Preview == true)
+        {
+            <span class="ph-flip-preview">Náhled pro admina – nic se nepřidělilo.</span>
+        }
+    };
+
+    /// <summary>One framed photo with the winner's name and year. Clicking the frame flips it.</summary>
+    private RenderFragment Winner(WinnerEntry entry, int index) => __builder =>
     {
         var photo = FindPhoto(entry.Photo);
         <figure class="ph-fame-item">
-            <div class="ph-frame">
-                <div class="ph-frame-mat">
-                    @if (photo is not null)
-                    {
-                        <img class="ph-frame-photo" src="@Assets[photo]" alt="@($"{entry.Name}, {entry.Year}")" loading="lazy" />
-                    }
-                    else
-                    {
-                        <div class="ph-frame-photo ph-frame-empty" aria-hidden="true">
-                            <img src="@Assets["favicon.svg"]" alt="" />
-                            <span>Fotka bude brzy</span>
-                        </div>
-                    }
-                </div>
-            </div>
+            <button type="button" class="ph-flip @(flipped[index] ? "flipped" : null)" @onclick="() => FlipAsync(index)"
+                    aria-pressed="@flipped[index]" aria-label="@($"Otočit obraz: {entry.Name}, {entry.Year}")">
+                <span class="ph-flip-inner">
+                    <span class="ph-frame ph-flip-front">
+                        <span class="ph-frame-mat">
+                            @if (photo is not null)
+                            {
+                                <img class="ph-frame-photo" src="@Assets[photo]" alt="@($"{entry.Name}, {entry.Year}")" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="ph-frame-photo ph-frame-empty" aria-hidden="true">
+                                    <img src="@Assets["favicon.svg"]" alt="" />
+                                    <span>Fotka bude brzy</span>
+                                </span>
+                            }
+                        </span>
+                    </span>
+                    <span class="ph-frame ph-flip-back" aria-live="polite">
+                        <span class="ph-frame-mat">
+                            <span class="ph-frame-photo ph-flip-back-face">
+                                @if (flipped[index])
+                                {
+                                    @Back(results[index])
+                                }
+                            </span>
+                        </span>
+                    </span>
+                </span>
+            </button>
             <figcaption>
                 <span class="ph-display ph-fame-name">@entry.Name</span>
                 <span class="ph-fame-year">@entry.Year</span>

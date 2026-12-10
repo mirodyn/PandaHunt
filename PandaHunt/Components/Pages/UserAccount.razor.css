@@ -86,6 +86,21 @@
     display: inline-flex;
 }
 
+.ph-acc-badge-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+    .ph-acc-badges li.off .ph-acc-badge-icon,
+    .ph-acc-badges li.off .ph-acc-badge-text {
+        opacity: 0.4;
+    }
+
+.ph-acc-badges ::deep .ph-acc-badge-switch {
+    flex: none;
+    margin: 0;
+}
+
     .ph-acc-badge-icon ::deep .ph-badge-svg {
         display: block;
         width: auto;

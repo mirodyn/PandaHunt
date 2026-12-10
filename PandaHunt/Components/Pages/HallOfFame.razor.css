@@ -41,26 +41,126 @@
     text-align: center;
 }
 
-/* Picture frame: thick black frame, white mat with a thin inner line, hung slightly crooked. */
-.ph-frame {
+/* Picture frame: thick black frame, white mat with a thin inner line, hung slightly crooked.
+   The whole frame is a button: clicking it flips it to its back (3D turn). */
+.ph-flip {
+    display: block;
     width: 100%;
-    border: 12px solid #000;
-    background: #fff;
-    padding: 14px;
-    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.18);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    perspective: 1200px;
     transform: rotate(var(--tilt, 0deg));
     transition: transform 0.3s ease;
 }
 
-.ph-fame-row:nth-child(1) .ph-frame { --tilt: -1.4deg; }
-.ph-fame-row:nth-child(2) .ph-frame { --tilt: 0.9deg; }
-.ph-fame-row:nth-child(3) .ph-frame { --tilt: -0.6deg; }
+    .ph-flip:focus-visible {
+        outline: 3px solid #000;
+        outline-offset: 6px;
+    }
 
-.ph-fame-item:hover .ph-frame {
+.ph-flip-inner {
+    position: relative;
+    display: block;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.ph-flip.flipped .ph-flip-inner {
+    transform: rotateY(180deg);
+}
+
+.ph-frame {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 12px solid #000;
+    background: #fff;
+    padding: 14px;
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.18);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* The two faces sit a hair apart so their edges don't fight each other while flipping. */
+.ph-flip-front {
+    transform: translateZ(1px);
+}
+
+.ph-flip-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg) translateZ(1px);
+}
+
+.ph-fame-row:nth-child(1) .ph-flip { --tilt: -1.4deg; }
+.ph-fame-row:nth-child(2) .ph-flip { --tilt: 0.9deg; }
+.ph-fame-row:nth-child(3) .ph-flip { --tilt: -0.6deg; }
+
+.ph-flip:hover {
     transform: rotate(0deg);
 }
 
+/* Back side: same size as the photo, text centred. */
+.ph-flip-back .ph-frame-mat {
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.ph-flip-back .ph-flip-back-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    box-sizing: border-box;
+    background: #f7f4ec;
+    filter: none;
+    text-align: center;
+    overflow: hidden;
+}
+
+.ph-flip-text {
+    display: block;
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+
+.ph-flip-title {
+    display: block;
+    font-size: 1.7rem;
+    line-height: 1;
+}
+
+.ph-flip-back-face ::deep .ph-flip-points {
+    font-size: 3.2rem;
+    line-height: 1;
+}
+
+.ph-flip-badge ::deep .ph-badge-svg {
+    display: block;
+    width: auto;
+    height: 6.5rem;
+}
+
+.ph-flip-web {
+    width: 62%;
+    height: auto;
+}
+
+.ph-flip-preview {
+    display: block;
+    color: #555;
+    font-size: 0.75rem;
+}
+
 .ph-frame-mat {
+    display: block;
     border: 1px solid #000;
     padding: 6px;
 }
@@ -132,7 +232,8 @@ figcaption {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ph-frame {
+    .ph-flip,
+    .ph-flip-inner {
         transition: none;
     }
 }

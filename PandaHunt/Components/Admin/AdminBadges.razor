@@ -1,0 +1,45 @@
+@* Hall of Fame badges: when the badge picture gives a badge (today's random windows and the last week). *@
+@inject HallFrames Frames
+@inject GameSchedule Schedule
+
+<section class="ph-admin-section">
+    <h2 class="ph-display">Odznaky v Síni slávy</h2>
+    <p>
+        Hráči můžou v <a href="/sin-slavy">Síni slávy</a> otáčet obrazy. Za horním je pavučina, za prostředním odznak
+        a za dolním skrytý bod (každý ho dostane jednou). Odznak se dá získat jen v okně, které se každý den losuje při prvním otočení:
+        @HallFrames.WindowsPerDay okna po @HallFrames.WindowMinutes minutách mezi @HallFrames.FirstHour:00 a @HallFrames.LastHour:00,
+        každé s jiným odznakem. Mimo okno obraz řekne „vrať se později“. Admini si obrazy můžou vyzkoušet, nic ale nezískají.
+    </p>
+
+    @if (windows is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var window in windows)
+            {
+                var info = Badges.Info(window.Kind);
+                var start = new DateTimeOffset(DateTime.SpecifyKind(window.StartsAtUtc, DateTimeKind.Utc));
+                var end = new DateTimeOffset(DateTime.SpecifyKind(window.EndsAtUtc, DateTimeKind.Utc));
+                var state = Schedule.Now < start ? "čeká" : Schedule.Now < end ? "právě běží" : "skončilo";
+                <li class="ph-list-row">
+                    <div class="ph-list-main">
+                        <span class="ph-list-title">
+                            <strong>@Schedule.FormatRange(start, end)</strong>
+                            <span class="ph-pill ph-pill-small @(state == "právě běží" ? "on" : null)">@state</span>
+                        </span>
+                        <span class="ph-list-sub">@info.Title · získalo @window.Found</span>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<BadgeWindowView>? windows;
+
+    protected override async Task OnInitializedAsync() => windows = await Frames.GetRecentAsync();
+}

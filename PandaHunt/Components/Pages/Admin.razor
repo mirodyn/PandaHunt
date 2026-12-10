@@ -60,8 +60,8 @@ else
             new Part("bonus", "Bonusové akce"), new Part("floor", "Body na zemi")),
         new("zpravy", "Zprávy", "Připnutá zpráva a oznámení",
             new Part("announcement", "Připnutá zpráva"), new Part("notifications", "Oznámení")),
-        new("hraci", "Hráči a body", "Účty, týmy, žebříček",
-            new Part("users", "Hráči"), new Part("points", "Body")),
+        new("hraci", "Hráči a body", "Účty, body, odznaky",
+            new Part("users", "Hráči"), new Part("points", "Body"), new Part("badges", "Odznaky")),
         new("provoz", "Provoz", "Stav serveru a reset",
             new Part("runtime", "Provoz"), new Part("reset", "Reset")),
     ];
@@ -92,6 +92,7 @@ else
         "notifications" => @<AdminNotifications />,
         "users" => @<AdminUsers />,
         "points" => @<AdminPoints />,
+        "badges" => @<AdminBadges />,
         "runtime" => @<AdminRuntime />,
         "reset" => @<AdminReset />,
         _ => @<text></text>,

@@ -1,7 +1,7 @@
 @*
     The pictures of the badges (see Services/Badges.cs), drawn in the same flat style as the bamboo and the stars:
     the panda face from the favicon, in a hard hat (admin) or in gold (golden panda), and a gold rosette with a 1
-    (the leader). Sized to the surrounding text; the colours are the star colours of app.css.
+    (the leader), a bamboo shoot, a magnifying glass and a golden key (found in the Hall of Fame). Sized to the surrounding text; the colours are the star colours of app.css.
 *@
 @switch (Kind)
 {
@@ -33,6 +33,42 @@
             <circle cx="42" cy="33" r="2.4" fill="#fff3c4" />
             <ellipse cx="32" cy="45" rx="4" ry="2.8" fill="#5d3a00" />
             <path d="M22 13Q32 9 42 13" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        break;
+
+    case BadgeKind.Sprout:
+        @* A bamboo shoot: two jointed stalks and a leaf (the Hall of Fame badge). *@
+        <svg class="ph-badge-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <path d="M10 58H54" stroke="#5d3a00" stroke-width="4" stroke-linecap="round" />
+            <rect x="19" y="22" width="12" height="36" rx="3" fill="#66bb6a" stroke="#1b5e20" stroke-width="3" />
+            <rect x="35" y="10" width="12" height="48" rx="3" fill="#43a047" stroke="#1b5e20" stroke-width="3" />
+            <path d="M19 34H31M19 46H31M35 24H47M35 38H47M35 50H47" stroke="#1b5e20" stroke-width="3" />
+            <path d="M47 18C54 8 62 10 62 10C62 10 60 20 47 24Z" fill="#a5d6a7" stroke="#1b5e20" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M31 28C24 18 16 20 16 20C16 20 18 30 31 34Z" fill="#a5d6a7" stroke="#1b5e20" stroke-width="2.5" stroke-linejoin="round" />
+        </svg>
+        break;
+
+    case BadgeKind.Magnifier:
+        @* A magnifying glass with a panda eye patch in the lens. *@
+        <svg class="ph-badge-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <path d="M42 42 58 58" stroke="#000" stroke-width="9" stroke-linecap="round" />
+            <path d="M42 42 58 58" stroke="#ffc107" stroke-width="4" stroke-linecap="round" />
+            <circle cx="26" cy="26" r="21" fill="#e3f2fd" stroke="#000" stroke-width="5" />
+            <ellipse cx="26" cy="27" rx="7" ry="9" transform="rotate(-25 26 27)" fill="#000" />
+            <circle cx="27" cy="25" r="2.6" fill="#fff" />
+            <path d="M12 18Q16 10 24 8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+        break;
+
+    case BadgeKind.Key:
+        @* A golden key. *@
+        <svg class="ph-badge-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <circle cx="20" cy="20" r="15" fill="#ffc107" stroke="#ff8f00" stroke-width="4" />
+            <circle cx="20" cy="20" r="6" fill="#fff" stroke="#ff8f00" stroke-width="3" />
+            <path d="M31 31 56 56" stroke="#ff8f00" stroke-width="10" stroke-linecap="round" />
+            <path d="M31 31 56 56" stroke="#ffc107" stroke-width="5" stroke-linecap="round" />
+            <path d="M44 44 52 36M51 51 58 44" stroke="#ff8f00" stroke-width="5" stroke-linecap="round" />
+            <path d="M10 12Q14 7 20 6" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" />
         </svg>
         break;
 
