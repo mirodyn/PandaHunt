@@ -1,0 +1,109 @@
+/* The admin dashboard: black tiles, two per row (one per row on very narrow phones), same hard shadow as the main page. */
+.ph-admin-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding: 0.25rem 0.5rem 0.75rem 0;
+}
+
+@media (max-width: 22rem) {
+    .ph-admin-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.ph-admin-tiles ::deep .mud-button-root {
+    min-width: 0;
+    min-height: 6rem;
+    padding: 0.9rem 0.75rem;
+    border: 3px solid #000;
+    background-color: #000;
+    /* A black shadow would melt into a black tile, so a white gap comes first. */
+    box-shadow: 3px 3px 0 #fff, 6px 6px 0 #000;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ph-admin-tiles ::deep .mud-button-root:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #fff, 8px 8px 0 #000;
+}
+
+.ph-admin-tiles ::deep .mud-button-root:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #fff, 2px 2px 0 #000;
+}
+
+.ph-admin-tiles ::deep .mud-button-label {
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ph-admin-tile-title,
+.ph-admin-tile-sub {
+    text-align: center;
+}
+
+.ph-admin-tile-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.ph-admin-tile-sub {
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ph-admin-tiles ::deep .mud-button-root {
+        transition: none;
+    }
+}
+
+.ph-admin-tiles ::deep .mud-button-label {
+    text-align: center;
+}
+
+/* Two-button switch inside a tile page: both always visible, however narrow the screen. */
+.ph-admin-switch {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-bottom: 1.25rem;
+    border: 3px solid #000;
+}
+
+.ph-admin-switch-button {
+    padding: 0.7rem 0.5rem;
+    border: 0;
+    background: #fff;
+    color: #000;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+    .ph-admin-switch-button + .ph-admin-switch-button {
+        border-left: 3px solid #000;
+    }
+
+    .ph-admin-switch-button.active {
+        background: #000;
+        color: #fff;
+    }
+
+    .ph-admin-switch-button:not(.active):hover {
+        background: #e6e6e6;
+    }
+
+    .ph-admin-switch-button:focus-visible {
+        outline: 3px solid #000;
+        outline-offset: 2px;
+    }

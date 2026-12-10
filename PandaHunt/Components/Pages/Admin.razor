@@ -1,41 +1,99 @@
 @page "/admin"
+@page "/admin/{Section}"
 @attribute [Authorize(Roles = AppRoles.Admin)]
+@inject NavigationManager Navigation
 
-@* Admin page. Add a new <MudTabPanel> here for each new area (puzzles, messages, ...). *@
+@*
+    Admin: a dashboard of black tiles at /admin, one page per tile at /admin/{key} (so the phone's back button goes
+    back to the dashboard). Tiles that hold two areas show them behind a two-button switch. To add an area: write the component,
+    add it to a tile's Parts below (or add a new tile) and render it in PartContent.
+*@
 
-<PageTitle>Administrace · PandaHunt IV</PageTitle>
+@if (current is null)
+{
+    <PageTitle>Administrace · PandaHunt IV</PageTitle>
+    <PageShell Title="Administrace">
+        <nav class="ph-admin-tiles" aria-label="Administrace">
+            @foreach (var tile in Tiles)
+            {
+                <MudButton Href="@($"/admin/{tile.Key}")" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large">
+                    <span class="ph-admin-tile-title">@tile.Title</span>
+                    <span class="ph-admin-tile-sub">@tile.Subtitle</span>
+                </MudButton>
+            }
+        </nav>
+    </PageShell>
+}
+else
+{
+    <PageTitle>@current.Title · Administrace · PandaHunt IV</PageTitle>
+    <PageShell Title="@current.Title" Wide="true" BackHref="/admin" BackText="Zpět do administrace">
+        @if (current.Parts.Length == 1)
+        {
+            @PartContent(current.Parts[0].Key)
+        }
+        else
+        {
+            <div class="ph-admin-switch" role="tablist">
+                @foreach (var part in current.Parts)
+                {
+                    <button type="button" role="tab" aria-selected="@(part.Key == activePart)"
+                            class="ph-admin-switch-button @(part.Key == activePart ? "active" : null)"
+                            @onclick="() => activePart = part.Key">@part.Label</button>
+                }
+            </div>
+            @PartContent(activePart)
+        }
+    </PageShell>
+}
 
-<PageShell Title="Administrace" Wide="true">
-    <MudTabs Elevation="0" KeepPanelsAlive="true" SliderColor="Color.Primary" Class="ph-admin-tabs">
-        <MudTabPanel Text="Nastavení hry">
-            <AdminSettings />
-        </MudTabPanel>
-        <MudTabPanel Text="Úkoly">
-            <AdminTasks />
-        </MudTabPanel>
-        <MudTabPanel Text="Bonusové akce">
-            <AdminBonusEvents />
-        </MudTabPanel>
-        <MudTabPanel Text="Body na zemi">
-            <AdminFloorCodes />
-        </MudTabPanel>
-        <MudTabPanel Text="Připnutá zpráva">
-            <AdminAnnouncement />
-        </MudTabPanel>
-        <MudTabPanel Text="Oznámení">
-            <AdminNotifications />
-        </MudTabPanel>
-        <MudTabPanel Text="Hráči">
-            <AdminUsers />
-        </MudTabPanel>
-        <MudTabPanel Text="Body">
-            <AdminPoints />
-        </MudTabPanel>
-        <MudTabPanel Text="Provoz">
-            <AdminRuntime />
-        </MudTabPanel>
-        <MudTabPanel Text="Reset">
-            <AdminReset />
-        </MudTabPanel>
-    </MudTabs>
-</PageShell>
+@code {
+    private sealed record Part(string Key, string Label);
+
+    private sealed record Tile(string Key, string Title, string Subtitle, params Part[] Parts);
+
+    private static readonly Tile[] Tiles =
+    [
+        new("hra", "Nastavení hry", "Kód, registrace, konec lovu", new Part("settings", "Nastavení hry")),
+        new("ukoly", "Úkoly", "Měsíční úkoly", new Part("tasks", "Úkoly")),
+        new("bonusy", "Bonusy", "Akce a body na zemi",
+            new Part("bonus", "Bonusové akce"), new Part("floor", "Body na zemi")),
+        new("zpravy", "Zprávy", "Připnutá zpráva a oznámení",
+            new Part("announcement", "Připnutá zpráva"), new Part("notifications", "Oznámení")),
+        new("hraci", "Hráči a body", "Účty, týmy, žebříček",
+            new Part("users", "Hráči"), new Part("points", "Body")),
+        new("provoz", "Provoz", "Stav serveru a reset",
+            new Part("runtime", "Provoz"), new Part("reset", "Reset")),
+    ];
+
+    [Parameter]
+    public string? Section { get; set; }
+
+    private Tile? current;
+    private string activePart = "";
+
+    protected override void OnParametersSet()
+    {
+        var tile = Tiles.FirstOrDefault(t => t.Key == Section);
+        if (tile != current)
+            activePart = tile?.Parts[0].Key ?? "";
+        current = tile;
+        if (Section is not null && current is null)
+            Navigation.NavigateTo("/admin", replace: true);
+    }
+
+    private RenderFragment PartContent(string key) => key switch
+    {
+        "settings" => @<AdminSettings />,
+        "tasks" => @<AdminTasks />,
+        "bonus" => @<AdminBonusEvents />,
+        "floor" => @<AdminFloorCodes />,
+        "announcement" => @<AdminAnnouncement />,
+        "notifications" => @<AdminNotifications />,
+        "users" => @<AdminUsers />,
+        "points" => @<AdminPoints />,
+        "runtime" => @<AdminRuntime />,
+        "reset" => @<AdminReset />,
+        _ => @<text></text>,
+    };
+}
