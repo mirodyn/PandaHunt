@@ -1,0 +1,59 @@
+@page "/lov/hadanka-2"
+@attribute [TaskPage("Scrat", "hadanka")]
+@*
+    TASK "SCRAT" (puzzle / hádanka). The design is in Tasks/Scrat/scrat.md. Same shape as Zodiac.razor.
+    The address is neutral on purpose: in Administrace → Úkoly set the task's type to "Hádanka" and its page to /lov/hadanka-2.
+    The files are in TaskAssets/hadanka-2, served by Services/TaskFiles.cs. The names are part of the pictures (vertical for portrait screens, horizontal for landscape).
+*@
+
+<TaskShell Context="task" Wide="true" ShowRules="false" ShowHeading="false">
+    <PuzzleShell Info="task" Check="Check" HintPrices="HintPrices">
+        <ChildContent>
+            <div class="ph-wh-stage scr-stage">
+                <picture>
+                    <source media="(orientation: landscape)" srcset="@TaskFiles.Url(SetKey, "hadanka-horizontal.svg")" />
+                    <img class="ph-wh-picture scr-picture" src="@TaskFiles.Url(SetKey, "hadanka-vertical.svg")" alt="Obrázek" />
+                </picture>
+            </div>
+            <div class="scr-download">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
+                           Href="@TaskFiles.Url(SetKey, "tisk.pdf")" Class="scr-download-btn"
+                           UserAttributes="@(new Dictionary<string, object> { ["download"] = "tisk.pdf" })">
+                    Stáhnout k tisku
+                </MudButton>
+            </div>
+        </ChildContent>
+        <HintContent Context="hint">
+            @switch (hint)
+            {
+                case 1:
+                    <p>Spoj si to s dětstvím.</p>
+                    break;
+                case 2:
+                    <p>Každá odbočka má svůj tvar.</p>
+                    break;
+                default:
+                    <p>Řešení hledej v kalendáři.</p>
+                    break;
+            }
+        </HintContent>
+    </PuzzleShell>
+</TaskShell>
+
+@code {
+    private const string SetKey = "hadanka-2";
+
+    private static readonly int[] HintPrices = [1, 2, 3];
+
+    // The answer (server side only): "veverka", case and accents don't matter.
+    private static bool Check(string answer) => Normalize(answer) == "veverka";
+
+    private static string Normalize(string text)
+    {
+        var decomposed = text.Normalize(System.Text.NormalizationForm.FormD);
+        var letters = decomposed
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
+        return string.Join(' ', new string(letters.ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+}

@@ -1,0 +1,35 @@
+/* The shared puzzle layout makes the stage a size container that takes whatever height is left, and caps the picture to it.
+   That squeezes a picture with text below it, so here the stage is as tall as its picture and the page scrolls instead. */
+.ph-wh .scr-stage {
+    flex: none;
+    container-type: normal;
+}
+
+.ph-wh .scr-stage picture {
+    display: contents;    /* the <picture> wrapper must not take part in the layout, or the image sits to the left */
+}
+
+.ph-wh .scr-picture {
+    display: block;
+    margin-inline: auto;
+    border: none;
+    /* portrait screens get the vertical picture (A4, 210x297): full width, but never taller than 80% of the screen */
+    width: min(100%, calc(80vh * 210 / 297));
+    height: auto;
+    aspect-ratio: 210 / 297;
+    max-width: 100%;
+    max-height: none;
+}
+
+@media (orientation: landscape) {
+    /* landscape screens get the horizontal picture (120x84) */
+    .ph-wh .scr-picture {
+        width: min(100%, calc(82vh * 120 / 84));
+        aspect-ratio: 120 / 84;
+    }
+}
+
+.scr-download {
+    margin: 0.6rem 0;
+    text-align: center;
+}

@@ -39,6 +39,14 @@ public static class TaskFiles
             new("cipher.png", "image/png", 0, "sifra.png"),
             new("hint.png", "image/png", 0, Hint: 3),
         ], IsPuzzle: true),
+
+        // Tasks/Scrat (page: Components/Pages/Tasks/Scrat.razor).
+        ["hadanka-2"] = new("/lov/hadanka-2",
+        [
+            new("hadanka-vertical.svg", "image/svg+xml", 0),
+            new("hadanka-horizontal.svg", "image/svg+xml", 0),
+            new("tisk.pdf", "application/pdf", 0, "tisk.pdf"),
+        ], IsPuzzle: true),
     };
 
     /// <summary>The address of a file, for &lt;img src&gt; and links.</summary>
