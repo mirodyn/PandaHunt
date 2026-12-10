@@ -32,7 +32,7 @@
 
     case PageState.Admin:
         <PageTitle>Body na zemi · PandaHunt IV</PageTitle>
-        <PageShell Title="Body na zemi" BackHref="/admin" BackText="Zpět do administrace">
+        <PageShell Title="@(floorCode is null ? "Body na zemi" : TitleFor(floorCode.Points))" BackHref="/admin" BackText="Zpět do administrace">
             <p class="ph-banner">Náhled pro admina – jako admin body nedostaneš.</p>
             @if (floorCode is null)
             {
@@ -42,10 +42,15 @@
             {
                 <div class="ph-floor-win">
                     <PointsBadge Value="floorCode.Points" Signed="true" Class="ph-display ph-floor-points" />
-                    <div class="ph-display ph-floor-title">@floorCode.Name</div>
+                    @if (floorCode.ShowName)
+                    {
+                        <div class="ph-display ph-floor-title">@floorCode.Name</div>
+                    }
                 </div>
                 <p class="ph-floor-text">
                     @(floorCode.IsActive ? "Kód je zapnutý" : "Kód je vypnutý – hráči za něj nic nedostanou")
+                    @(floorCode.SingleUse ? " · jednorázový" : "")
+                    @(floorCode.ShowName ? "" : " · název hráč neuvidí")
                     · našlo ho @floorCode.ClaimCount @CzechText.Plural(floorCode.ClaimCount, "hráč", "hráči", "hráčů")
                     @(Schedule.IsHuntOpen ? "" : " · lov teď neběží, hráči by body nedostali")
                 </p>
@@ -55,7 +60,7 @@
 
     default:
         <PageTitle>Body na zemi · PandaHunt IV</PageTitle>
-        <PageShell Title="Body na zemi" BackHref="/lov" BackText="Zpět na lov">
+        <PageShell Title="@PlayerTitle" BackHref="/lov" BackText="Zpět na lov">
             @switch (state)
             {
                 case PageState.Claiming:
@@ -65,7 +70,10 @@
                 case PageState.Claimed:
                     <div class="ph-floor-win" role="status">
                         <PointsBadge Value="result!.Points" Signed="true" Class="ph-display ph-floor-points" />
-                        <div class="ph-display ph-floor-title">Sebráno ze země!</div>
+                        @if (result!.Name is not null)
+                        {
+                            <div class="ph-display ph-floor-title">@result!.Name</div>
+                        }
                     </div>
                     <p class="ph-floor-text">Body máš na kontě. Hledej další – po městě jich je víc.</p>
                     break;
@@ -74,10 +82,20 @@
                     <div class="ph-floor-win ph-floor-old">
                         <PointsBadge Value="result!.Points" Signed="true" Class="ph-display ph-floor-points" />
                         <div class="ph-display ph-floor-title">Tenhle už máš</div>
+                        @if (result!.Name is not null)
+                        {
+                            <div class="ph-floor-text">@result!.Name</div>
+                        }
                     </div>
                     <p class="ph-floor-text">
                         Body za tenhle kód máš od @Schedule.Format(result.ClaimedAtUtc!.Value). Každý kód jde sebrat jen jednou.
                         Hledej další!
+                    </p>
+                    break;
+
+                case PageState.TakenByOther:
+                    <p class="ph-floor-text">
+                        Tenhle bod už sebral někdo jiný – byl jednorázový. Příště buď rychlejší, nebo hledej další!
                     </p>
                     break;
 
@@ -107,7 +125,7 @@
 }
 
 @code {
-    private enum PageState { Loading, Stranger, Admin, Claiming, Claimed, AlreadyClaimed, HuntNotOpen, NotFound }
+    private enum PageState { Loading, Stranger, Admin, Claiming, Claimed, AlreadyClaimed, TakenByOther, HuntNotOpen, NotFound }
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
@@ -119,6 +137,13 @@
     private string? playerId;
     private FloorCodeView? floorCode;
     private FloorClaimResult? result;
+
+    // "Hele bod!" / "Hele body!": the big title once the player knows what the code is worth.
+    private static string TitleFor(int points) => points == 1 ? "Hele bod!" : "Hele body!";
+
+    private string PlayerTitle => state is PageState.Claimed or PageState.AlreadyClaimed && result is not null
+        ? TitleFor(result.Points)
+        : "Body na zemi";
 
     private string LoginHref => $"{AccountEndpoints.LoginPath}?returnUrl={Uri.EscapeDataString(FloorCodes.PathOf(Token))}";
 
@@ -151,6 +176,7 @@
         {
             FloorClaimOutcome.Claimed => PageState.Claimed,
             FloorClaimOutcome.AlreadyClaimed => PageState.AlreadyClaimed,
+            FloorClaimOutcome.TakenByOther => PageState.TakenByOther,
             FloorClaimOutcome.HuntNotOpen => PageState.HuntNotOpen,
             _ => PageState.NotFound,
         };

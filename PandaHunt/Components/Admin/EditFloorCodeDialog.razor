@@ -10,7 +10,7 @@
                           Placeholder="např. Lavička u kostela"
                           Variant="Variant.Outlined"
                           MaxLength="FloorCode.MaxNameLength"
-                          HelperText="Jen pro tebe – hráči ho neuvidí. Hodí se napsat, kde kód visí." />
+                          HelperText="Hodí se napsat, kde kód visí. Hráč ho uvidí, jen když to níže zapneš." />
             <MudNumericField T="int"
                              @bind-Value="points"
                              Label="Body"
@@ -29,6 +29,10 @@
             }
             <MudSwitch T="bool" @bind-Value="isActive" Color="Color.Primary"
                        Label="@(isActive ? "Zapnutý – hráči za něj dostanou body" : "Vypnutý – naskenování nic nedá")" />
+            <MudSwitch T="bool" @bind-Value="singleUse" Color="Color.Primary"
+                       Label="@(singleUse ? "Jednorázový – body dostane jen první, kdo ho naskenuje" : "Dá se sebrat každým hráčem (jednou)")" />
+            <MudSwitch T="bool" @bind-Value="showName" Color="Color.Primary"
+                       Label="@(showName ? "Hráč po naskenování uvidí název kódu" : "Hráč název kódu neuvidí")" />
             @if (errors.Count > 0)
             {
                 <ul class="ph-form-errors" role="alert">
@@ -62,6 +66,8 @@
     private int points = 1;
     private int count = 1;
     private bool isActive = true;
+    private bool singleUse;
+    private bool showName;
     private IReadOnlyList<string> errors = [];
     private bool saving;
 
@@ -72,6 +78,8 @@
             name = code.Name;
             points = code.Points;
             isActive = code.IsActive;
+            singleUse = code.SingleUse;
+            showName = code.ShowName;
         }
     }
 
@@ -81,8 +89,8 @@
         try
         {
             errors = EditedCode is { } code
-                ? await Codes.UpdateAsync(new FloorCodeEdit(code.Id, name, points, isActive))
-                : await Codes.CreateAsync(name, points, isActive, count);
+                ? await Codes.UpdateAsync(new FloorCodeEdit(code.Id, name, points, isActive, singleUse, showName))
+                : await Codes.CreateAsync(name, points, isActive, singleUse, showName, count);
             if (errors.Count == 0)
             {
                 Dialog.Close(DialogResult.Ok(

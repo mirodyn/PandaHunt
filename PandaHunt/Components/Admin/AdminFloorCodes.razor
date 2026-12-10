@@ -25,7 +25,7 @@
     </div>
     <p>
         Vytvoř kódy, vytiskni jejich QR (s bambusem uprostřed) a rozmísti je po městě. Hráč, který kód naskenuje, dostane jeho body –
-        každý kód jen jednou a jen když běží lov. V historii bodů u nich bude „@FloorCodes.Comment“; název kódu hráči nevidí, takže do něj
+        každý kód jen jednou (jednorázový kód dá body jen prvnímu hráči) a jen když běží lov. V historii bodů u nich bude „@FloorCodes.Comment“; název kódu hráči nevidí (pokud to u kódu nezapneš), takže do něj
         klidně napiš, kde visí.
     </p>
     <p>
@@ -61,6 +61,10 @@
             <MudTd DataLabel="Body">@context.Points</MudTd>
             <MudTd DataLabel="Stav">
                 <span class="ph-pill ph-pill-small @(context.IsActive ? "on" : null)">@(context.IsActive ? "zapnutý" : "vypnutý")</span>
+                @if (context.SingleUse)
+                {
+                    <span class="ph-pill ph-pill-small">@(context.ClaimCount > 0 ? "jednorázový – sebraný" : "jednorázový")</span>
+                }
             </MudTd>
             <MudTd DataLabel="Našli">@context.ClaimCount</MudTd>
             <MudTd Class="ph-admin-row-actions">

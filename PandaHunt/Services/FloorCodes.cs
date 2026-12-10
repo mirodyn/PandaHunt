@@ -4,19 +4,19 @@ using PandaHunt.Data;
 
 namespace PandaHunt.Services;
 
-public sealed record FloorCodeView(int Id, string Token, string Name, int Points, bool IsActive, DateTime CreatedAtUtc, int ClaimCount);
+public sealed record FloorCodeView(int Id, string Token, string Name, int Points, bool IsActive, bool SingleUse, bool ShowName, DateTime CreatedAtUtc, int ClaimCount);
 
-public sealed record FloorCodeEdit(int Id, string Name, int Points, bool IsActive);
+public sealed record FloorCodeEdit(int Id, string Name, int Points, bool IsActive, bool SingleUse, bool ShowName);
 
 public sealed record FloorClaimView(string PlayerId, string PlayerName, DateTime ClaimedAtUtc, int Points);
 
-public enum FloorClaimOutcome { Claimed, AlreadyClaimed, NotFound, HuntNotOpen }
+public enum FloorClaimOutcome { Claimed, AlreadyClaimed, TakenByOther, NotFound, HuntNotOpen }
 
-public sealed record FloorClaimResult(FloorClaimOutcome Outcome, int Points = 0, DateTime? ClaimedAtUtc = null);
+public sealed record FloorClaimResult(FloorClaimOutcome Outcome, int Points = 0, DateTime? ClaimedAtUtc = null, string? Name = null);
 
 /// <summary>
 /// "Body na zemi" (Administrace → Body na zemi): QR codes stuck around town. A logged-in player who scans one
-/// while the hunt runs gets its points, once per code. Connected pages are notified on every change
+/// while the hunt runs gets its points, once per code (single-use codes: only the first player). Connected pages are notified on every change
 /// (in-process, single server).
 /// </summary>
 public sealed class FloorCodes(
@@ -53,7 +53,7 @@ public sealed class FloorCodes(
         return await db.FloorCodes
             .AsNoTracking()
             .OrderByDescending(c => c.Id)
-            .Select(c => new FloorCodeView(c.Id, c.Token, c.Name, c.Points, c.IsActive, c.CreatedAtUtc,
+            .Select(c => new FloorCodeView(c.Id, c.Token, c.Name, c.Points, c.IsActive, c.SingleUse, c.ShowName, c.CreatedAtUtc,
                 db.FloorCodeClaims.Count(cl => cl.CodeId == c.Id)))
             .ToListAsync(cancellationToken);
     }
@@ -70,7 +70,7 @@ public sealed class FloorCodes(
         return await db.FloorCodes
             .AsNoTracking()
             .Where(c => c.Token == token)
-            .Select(c => new FloorCodeView(c.Id, c.Token, c.Name, c.Points, c.IsActive, c.CreatedAtUtc,
+            .Select(c => new FloorCodeView(c.Id, c.Token, c.Name, c.Points, c.IsActive, c.SingleUse, c.ShowName, c.CreatedAtUtc,
                 db.FloorCodeClaims.Count(cl => cl.CodeId == c.Id)))
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -91,7 +91,7 @@ public sealed class FloorCodes(
     /// Creates <paramref name="count"/> codes with the same points. With more than one, they're named
     /// "name 1", "name 2", ... Returns Czech errors; empty means success.
     /// </summary>
-    public async Task<IReadOnlyList<string>> CreateAsync(string name, int points, bool isActive, int count, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> CreateAsync(string name, int points, bool isActive, bool singleUse, bool showName, int count, CancellationToken cancellationToken = default)
     {
         name = name.Trim();
         var errors = Validate(name, points);
@@ -113,6 +113,8 @@ public sealed class FloorCodes(
                     Name = count == 1 ? name : $"{name} {i}",
                     Points = points,
                     IsActive = isActive,
+                    SingleUse = singleUse,
+                    ShowName = showName,
                     CreatedAtUtc = now,
                 });
             }
@@ -140,6 +142,8 @@ public sealed class FloorCodes(
             code.Name = name;
             code.Points = edit.Points;
             code.IsActive = edit.IsActive;
+            code.SingleUse = edit.SingleUse;
+            code.ShowName = edit.ShowName;
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -179,10 +183,14 @@ public sealed class FloorCodes(
                 return new FloorClaimResult(FloorClaimOutcome.NotFound);
 
             if (await GetClaimedAtAsync(code.Id, playerId, cancellationToken) is { } claimedAt)
-                return new FloorClaimResult(FloorClaimOutcome.AlreadyClaimed, code.Points, claimedAt);
+                return new FloorClaimResult(FloorClaimOutcome.AlreadyClaimed, code.Points, claimedAt, code.ShowName ? code.Name : null);
 
             if (!schedule.IsHuntOpen)
                 return new FloorClaimResult(FloorClaimOutcome.HuntNotOpen);
+
+            // Inside the gate, so of two players scanning at once only one gets a single-use code.
+            if (code.SingleUse && code.ClaimCount > 0)
+                return new FloorClaimResult(FloorClaimOutcome.TakenByOther);
 
             var now = time.GetUtcNow().UtcDateTime;
             await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
@@ -197,7 +205,7 @@ public sealed class FloorCodes(
                 CreatedAtUtc = now,
             });
             await db.SaveChangesAsync(cancellationToken);
-            result = new FloorClaimResult(FloorClaimOutcome.Claimed, code.Points, now);
+            result = new FloorClaimResult(FloorClaimOutcome.Claimed, code.Points, now, code.ShowName ? code.Name : null);
         }
         finally
         {

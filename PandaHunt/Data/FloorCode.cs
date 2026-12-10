@@ -22,6 +22,12 @@ public class FloorCode
     /// <summary>Switched off = scanning it gives nothing (e.g. the sticker got torn off or someone posted it online).</summary>
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Only the first player who scans it gets the points; after that it gives nothing to anyone else.</summary>
+    public bool SingleUse { get; set; }
+
+    /// <summary>Shows <see cref="Name"/> to the player who finds it (off = players never see the name).</summary>
+    public bool ShowName { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
 }
 
