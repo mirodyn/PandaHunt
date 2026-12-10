@@ -11,7 +11,7 @@ namespace PandaHunt.Services;
 /// several logins into a team that shares one player. Pages call <see cref="GetPlayerIdAsync"/> to turn
 /// "who is logged in" into "who is playing". Methods return Czech errors; empty means success.
 /// </summary>
-public sealed class Teams(IDbContextFactory<AppDbContext> dbFactory, Scoreboard scoreboard, MessageBoard board)
+public sealed class Teams(IDbContextFactory<AppDbContext> dbFactory, Scoreboard scoreboard, MessageBoard board, StarRecount starRecount)
 {
     /// <summary>The player a login plays as, or null when it isn't logged in (or the login no longer exists).</summary>
     public async Task<string?> GetPlayerIdAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
@@ -68,6 +68,7 @@ public sealed class Teams(IDbContextFactory<AppDbContext> dbFactory, Scoreboard 
             set => set.SetProperty(p => p.Name, teamName).SetProperty(p => p.IsTeam, true), cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
+        await starRecount.RecountAllAsync(cancellationToken); // the merged players' stars are gone
         Notify();
         return [];
     }
@@ -120,6 +121,7 @@ public sealed class Teams(IDbContextFactory<AppDbContext> dbFactory, Scoreboard 
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         await DissolveIfAloneAsync(db, playerId, cancellationToken);
+        await starRecount.RecountAllAsync(cancellationToken); // the stars of a removed player pass to the next in line
         Notify();
     }
 

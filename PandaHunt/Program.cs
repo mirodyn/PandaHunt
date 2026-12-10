@@ -95,6 +95,7 @@ builder.Services.AddSingleton<BonusEvents>();
 builder.Services.AddSingleton<FloorCodes>();
 builder.Services.AddSingleton<WebHunt>();
 builder.Services.AddSingleton<Puzzles>();
+builder.Services.AddSingleton<StarRecount>();
 builder.Services.AddSingleton<AppReset>();
 
 // Notifications: e-mail, browser push (Web Push) and, later, SMS. Add a channel = one more INotificationChannel.

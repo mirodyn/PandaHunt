@@ -1,11 +1,12 @@
 @*
-    Shows the "you got points" popup (PointsAwardedDialog) for point changes the logged-in player hasn't
+    Shows the "you got points" popup (PointsAwardedDialog) for point changes and new stars the logged-in player hasn't
     seen yet: right away if they're online when the points arrive, otherwise on their next visit.
     Lives in MainLayout and only does anything on interactive pages (the account pages are static).
 *@
 @implements IDisposable
 @using System.Security.Claims
 @inject Scoreboard Scoreboard
+@inject TaskStars Stars
 @inject Teams Teams
 @inject IDialogService Dialogs
 
@@ -29,7 +30,12 @@
         await AnnounceAsync();
     }
 
-    private void OnScoreboardChanged() => _ = InvokeAsync(AnnounceAsync);
+    // A short pause first: a solve changes points and stars within milliseconds, and they should come in one popup.
+    private void OnScoreboardChanged() => _ = InvokeAsync(async () =>
+    {
+        await Task.Delay(400);
+        await AnnounceAsync();
+    });
 
     private async Task AnnounceAsync()
     {
@@ -39,21 +45,42 @@
         try
         {
             var unseen = await Scoreboard.GetUnseenAsync(playerId);
-            if (unseen.Count == 0)
+            var newStars = await Stars.GetUnannouncedAsync(playerId);
+            var losses = await Stars.GetUnseenLossesAsync(playerId);
+            if (unseen.Count == 0 && newStars.Count == 0 && losses.Count == 0)
                 return;
 
             showing = true;
-            var parameters = new DialogParameters<PointsAwardedDialog> { { d => d.Entries, unseen } };
-            var dialog = await Dialogs.ShowAsync<PointsAwardedDialog>("Body", parameters, new DialogOptions
+            if (unseen.Count > 0 || newStars.Count > 0)
             {
-                NoHeader = true,
-                MaxWidth = MaxWidth.ExtraSmall,
-                FullWidth = true,
-                CloseOnEscapeKey = true,
-                BackdropClick = true,
-            });
-            await dialog.Result;
-            await Scoreboard.MarkSeenAsync(playerId, unseen.Select(e => e.Id));
+                var parameters = new DialogParameters<PointsAwardedDialog> { { d => d.Entries, unseen }, { d => d.Stars, newStars } };
+                var dialog = await Dialogs.ShowAsync<PointsAwardedDialog>("Body", parameters, new DialogOptions
+                {
+                    NoHeader = true,
+                    MaxWidth = MaxWidth.ExtraSmall,
+                    FullWidth = true,
+                    CloseOnEscapeKey = true,
+                    BackdropClick = true,
+                });
+                await dialog.Result;
+                await Scoreboard.MarkSeenAsync(playerId, unseen.Select(e => e.Id));
+                await Stars.MarkAnnouncedAsync(playerId, newStars);
+            }
+
+            if (losses.Count > 0)
+            {
+                var lossParameters = new DialogParameters<StarLostDialog> { { d => d.Stars, losses } };
+                var lossDialog = await Dialogs.ShowAsync<StarLostDialog>("Hvězdy", lossParameters, new DialogOptions
+                {
+                    NoHeader = true,
+                    MaxWidth = MaxWidth.ExtraSmall,
+                    FullWidth = true,
+                    CloseOnEscapeKey = true,
+                    BackdropClick = true,
+                });
+                await lossDialog.Result;
+                await Stars.MarkLossesSeenAsync(playerId, losses.Select(l => l.Id));
+            }
         }
         catch (ObjectDisposedException)
         {

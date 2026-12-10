@@ -61,9 +61,6 @@
                 <MudIconButton Icon="@Icons.Material.Filled.Checklist" Size="Size.Small"
                                aria-label="@($"Kdo splnil {context.Name}")" title="Kdo splnil"
                                OnClick="() => CompletionsAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.StarOutline" Size="Size.Small"
-                               aria-label="@($"Hvězdy za {context.Name}")" title="Hvězdy"
-                               OnClick="() => StarsAsync(context)" />
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
                                aria-label="@($"Upravit {context.Name}")" title="Upravit"
                                OnClick="() => EditAsync(context)" />
@@ -145,16 +142,6 @@
 
         if (await dialog.Result is { Canceled: false })
             Snackbar.Add("Uloženo.", Severity.Success);
-    }
-
-    private async Task StarsAsync(HuntTaskView task)
-    {
-        var parameters = new DialogParameters<TaskStarsDialog> { { d => d.TaskId, task.Id } };
-        var dialog = await Dialogs.ShowAsync<TaskStarsDialog>($"Hvězdy: {task.Name}", parameters,
-            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
-
-        if (await dialog.Result is { Canceled: false })
-            Snackbar.Add("Hvězdy uloženy.", Severity.Success);
     }
 
     private async Task DeleteAsync(HuntTaskView task)

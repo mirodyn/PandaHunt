@@ -38,11 +38,11 @@ public enum AnswerOutcome
 /// <summary>
 /// The "web hunt" task type: three phases, each worth <see cref="PhasePoints"/>; the next phase opens when the previous
 /// one is solved. Pressing Start stores the server time, and stars go to the shortest time from there to the end of the
-/// last phase (the star assignment itself isn't built yet; the times are kept for it).
+/// last phase (<see cref="RecountStarsAsync"/>, right after a finish).
 /// Answers are checked by the caller's function, on the server; this class keeps the progress, gives the points
 /// (once per phase, even if two tabs answer together) and marks the task as done on the last phase.
 /// </summary>
-public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard, HuntTasks tasks)
+public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard, HuntTasks tasks, TaskStars stars)
 {
     public const int PhaseCount = 3;
 
@@ -176,7 +176,10 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
         // Outside the gate: these raise events that other pages react to.
         await scoreboard.AwardOnceAsync(playerId, PhasePoints[phase - 1], $"{task.Name} – {phase}. fáze", $"task:{task.Id}:phase:{phase}", cancellationToken);
         if (phase == PhaseCount)
+        {
             await tasks.MarkCompletedAsync(task.Id, playerId, cancellationToken);
+            await RecountStarsAsync(task.Id, cancellationToken); // before Changed, so the results screen already shows the star
+        }
         Changed?.Invoke();
         return result;
     }
@@ -199,6 +202,10 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
             .Select((r, i) => new WebHuntResult(i + 1, r.PlayerId, r.Name, r.Duration))
             .ToList();
     }
+
+    /// <summary>Hands the task's stars to the three fastest finished runs.</summary>
+    public Task RecountStarsAsync(int taskId, CancellationToken cancellationToken = default) =>
+        stars.AwardByRankingAsync(taskId, async ct => (await GetLeaderboardAsync(taskId, ct)).Select(r => r.PlayerId).ToList(), cancellationToken);
 
     /// <summary>"4:07" or "1:02:33".</summary>
     public static string FormatDuration(TimeSpan duration)

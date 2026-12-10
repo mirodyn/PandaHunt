@@ -1,6 +1,6 @@
 /* The rest of the layout (header, steps, stage, answer, results) is shared with the web hunt: wwwroot/web-hunt.css. */
 
-/* Results: four tiles, two by two on phones. */
+/* Results: five tiles, two across on phones. */
 .pz-tiles {
     list-style: none;
     margin: 0 0 0.9rem;
@@ -12,7 +12,7 @@
 
 @media (min-width: 40rem) {
     .pz-tiles {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 

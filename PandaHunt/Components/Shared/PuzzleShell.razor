@@ -16,6 +16,7 @@
 @implements IDisposable
 @inject Puzzles Puzzle
 @inject Scoreboard Scoreboard
+@inject TaskStars Stars
 @inject IDialogService Dialogs
 @inject TimeProvider Time
 
@@ -164,9 +165,22 @@
                     <span class="ph-display ph-wh-tile-value">@(state.Duration is { } d ? WebHunt.FormatDuration(d) : "–")</span>
                     <span class="ph-wh-tile-note">od stisknutí Start</span>
                 </li>
+                <li class="ph-wh-tile @(myStar is { } s ? StarColors.CssClass(s.Color) + " ph-wh-tile-star" : null)">
+                    <span class="ph-wh-tile-kicker">Hvězda</span>
+                    @if (myStar is { } star)
+                    {
+                        <span class="ph-display ph-wh-tile-value"><StarIcon Color="star.Color" Class="ph-wh-tile-staricon" /></span>
+                        <span class="ph-wh-tile-note">@StarColors.Label(star.Color)</span>
+                    }
+                    else
+                    {
+                        <span class="ph-display ph-wh-tile-value">–</span>
+                        <span class="ph-wh-tile-note">zatím žádná</span>
+                    }
+                </li>
             </ul>
             <p class="ph-wh-finish-note">
-                Hvězdy se udělují podle nejméně nápověd, pak nejméně pokusů a nakonec nejkratšího času.
+                Hvězdy dostanou první tři: podle nejméně nápověd, pak nejméně pokusů a nakonec nejkratšího času. Pozor, někdo lepší ti ji může vzít.
                 @if (Info.IsPreview)
                 {
                     <br /><em>Náhled pro admina: body ani čas se neuložily.</em>
@@ -192,6 +206,10 @@
                                     <span class="ph-wh-board-you">(ty)</span>
                                 }
                             </span>
+                            @if (Holders.FirstOrDefault(h => h.PlayerId == row.PlayerId) is { } rowStar)
+                            {
+                                <StarIcon Color="rowStar.Color" Class="ph-wh-board-star" />
+                            }
                             <span class="pz-board-detail">@row.HintsUsed × nápověda · @row.Attempts × pokus</span>
                             <span class="ph-display ph-wh-board-time">@WebHunt.FormatDuration(row.Duration)</span>
                         </li>
@@ -211,6 +229,11 @@
 @code {
     private PuzzleState state = PuzzleState.None;
     private IReadOnlyList<PuzzleResult> results = [];
+    private IReadOnlyList<StarHolder> holders = [];
+
+    private IReadOnlyList<StarHolder> Holders => holders;
+
+    private StarHolder? myStar => Info.IsPreview ? null : holders.FirstOrDefault(h => h.PlayerId == Info.PlayerId);
     private WebHuntPhase answerPhase = default!;
     private bool busy;
     private string? error;
@@ -428,7 +451,10 @@
     private async Task LoadResultsAsync()
     {
         if (Info.HuntTask is { } task)
+        {
             results = await Puzzle.GetLeaderboardAsync(task.Id);
+            holders = await Stars.GetHoldersAsync(task.Id);
+        }
     }
 
     // Somebody solved it (or points changed): a solved player's leaderboard reloads.

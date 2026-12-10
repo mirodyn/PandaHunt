@@ -1,0 +1,56 @@
+@* "You lost a star" popup. Shown by PointsAnnouncer on the player's next visit after someone took a star over. *@
+
+<MudDialog Class="ph-award-dialog">
+    <DialogContent>
+        <div class="ph-award">
+            <div class="ph-award-amount ph-award-stars">
+                @foreach (var star in Stars)
+                {
+                    @* A star that got worse shows what it is now; a lost one shows as a grey star. *@
+                    if (star.NewColor is { } now)
+                    {
+                        <StarIcon Color="now" />
+                    }
+                    else
+                    {
+                        <StarIcon Color="star.Color" Count="0" />
+                    }
+                }
+            </div>
+            <p class="ph-display ph-award-title">@Title</p>
+
+            <ul class="ph-award-list">
+                @foreach (var star in Stars)
+                {
+                    <li>
+                        <strong><PointsBadge Value="(star.NewColor is { } c ? StarColors.Points(c) : 0) - StarColors.Points(star.Color)" Signed="true" /></strong>
+                        @if (star.NewColor is { } to)
+                        {
+                            <span>@StarColors.Label(star.Color) z úkolu „@star.TaskName“ je teď @StarColors.Adjective(to).</span>
+                        }
+                        else
+                        {
+                            <span>@StarColors.Accusative(star.Color) z úkolu „@star.TaskName“ už nemáš.</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="() => Dialog.Close()">Rozumím</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LostStar> Stars { get; set; } = [];
+
+    private string Title =>
+        Stars.All(s => s.NewColor is not null) ? (Stars.Count == 1 ? "Hvězda se změnila" : "Hvězdy se změnily")
+        : Stars.All(s => s.NewColor is null) ? (Stars.Count == 1 ? "Přišel jsi o hvězdu" : $"Přišel jsi o {Stars.Count} {CzechText.Plural(Stars.Count, "hvězdu", "hvězdy", "hvězd")}")
+        : "Změna hvězd";
+}

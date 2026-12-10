@@ -23,7 +23,7 @@ public sealed record UserEdit(string Id, string UserName, string Email, string? 
 /// Player management for the admin page. Each call uses its own scope, so a long-lived admin page
 /// never works with stale Identity/EF state. Methods return Czech error messages; empty means success.
 /// </summary>
-public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstrap bootstrap, MessageBoard board, Scoreboard scoreboard, Teams teams, Badges badges)
+public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstrap bootstrap, MessageBoard board, Scoreboard scoreboard, Teams teams, Badges badges, StarRecount starRecount)
 {
     public async Task<IReadOnlyList<UserRow>> ListAsync()
     {
@@ -121,6 +121,8 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
         if (errors.Count == 0)
             await badges.SetAsync(user.PlayerId, BadgeKind.GoldenPanda, edit.GoldenPanda); // refreshes open pages itself
 
+        if (errors.Count == 0 && edit.IsAdmin)
+            await starRecount.RecountAllAsync(); // an admin isn't a player: their stars pass to the next in line
         if (renamed)
             board.NotifyChanged();
         scoreboard.NotifyChanged(); // name or admin role (admins are not on the leaderboard) may have changed

@@ -445,22 +445,6 @@ a {
     vertical-align: middle;
 }
 
-/* Star + player picker in the task stars dialog. */
-.ph-admin-star {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-}
-
-    .ph-admin-star > .ph-star {
-        font-size: 1.6rem;
-        margin-top: 0.55rem;
-    }
-
-    .ph-admin-star > .mud-input-control {
-        flex: 1;
-    }
-
 .ph-admin-row-actions {
     white-space: nowrap;
     text-align: right;
@@ -655,3 +639,85 @@ a {
     .blazor-error-boundary::after {
         content: "Něco se pokazilo.";
     }
+
+/* ---------- "You got points / a star" and "You lost a star" popups (PointsAwardedDialog, StarLostDialog) ---------- */
+.ph-award {
+    padding-top: 1.25rem;
+    text-align: center;
+}
+
+/* Big "+1 🎋" that pops in. */
+.ph-award-amount {
+    font-size: 4.5rem;
+    line-height: 1;
+    animation: ph-award-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The star(s) of a "you got a star" popup: as big as the points number is otherwise (StarIcon is sized by font-size). */
+.ph-award-stars {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 6rem;
+}
+
+.ph-award-sub {
+    margin: 0.2rem 0 0;
+    font-size: 1.1rem;
+}
+
+/* The points are a small note under a star. */
+.ph-award-list-small {
+    font-size: 0.9rem;
+    opacity: 0.85;
+}
+
+    .ph-award-list-small .ph-award-total {
+        border-top: 1px solid #000;
+        margin-top: 0.2rem;
+        padding-top: 0.4rem;
+    }
+
+.ph-award-title {
+    margin: 0.5rem 0 0;
+    font-size: 1.8rem;
+    line-height: 1.1;
+}
+
+.ph-award-list {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0.5rem 0 0;
+    border-top: 2px solid #000;
+    text-align: left;
+}
+
+    .ph-award-list li {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+        padding: 0.3rem 0;
+    }
+
+        .ph-award-list li strong {
+            flex: none;
+            min-width: 3rem;
+        }
+
+@keyframes ph-award-pop {
+    from {
+        transform: scale(0.3) rotate(-12deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ph-award-amount {
+        animation: none;
+    }
+}

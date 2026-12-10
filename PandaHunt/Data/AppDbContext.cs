@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
     public DbSet<TaskStar> TaskStars => Set<TaskStar>();
 
+    public DbSet<StarLoss> StarLosses => Set<StarLoss>();
+
     public DbSet<WebHuntProgress> WebHuntProgress => Set<WebHuntProgress>();
 
     public DbSet<PuzzleProgress> PuzzleProgress => Set<PuzzleProgress>();
@@ -144,6 +146,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithMany()
                 .HasForeignKey(s => s.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StarLoss>(loss =>
+        {
+            loss.HasOne(l => l.Task)
+                .WithMany()
+                .HasForeignKey(l => l.TaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+            loss.HasOne(l => l.Player)
+                .WithMany()
+                .HasForeignKey(l => l.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            loss.HasIndex(l => new { l.PlayerId, l.Seen });
         });
 
         builder.Entity<WebHuntProgress>(progress =>

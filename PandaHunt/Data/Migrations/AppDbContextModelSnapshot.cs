@@ -612,6 +612,40 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("SentNotifications");
                 });
 
+            modelBuilder.Entity("PandaHunt.Data.StarLoss", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Color")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("NewColor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlayerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Seen")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("PlayerId", "Seen");
+
+                    b.ToTable("StarLosses");
+                });
+
             modelBuilder.Entity("PandaHunt.Data.TaskCompletion", b =>
                 {
                     b.Property<int>("TaskId")
@@ -636,6 +670,9 @@ namespace PandaHunt.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Color")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Announced")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("PlayerId")
@@ -862,6 +899,25 @@ namespace PandaHunt.Data.Migrations
                 });
 
             modelBuilder.Entity("PandaHunt.Data.PuzzleProgress", b =>
+                {
+                    b.HasOne("PandaHunt.Data.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PandaHunt.Data.HuntTask", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.StarLoss", b =>
                 {
                     b.HasOne("PandaHunt.Data.Player", "Player")
                         .WithMany()

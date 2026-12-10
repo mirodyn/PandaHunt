@@ -1,16 +1,34 @@
-@* "You got points!" popup. Shown by PointsAnnouncer for point changes the player hasn't seen yet. *@
+@* "You got points!" popup. Shown by PointsAnnouncer for point changes and new stars the player hasn't seen yet. *@
 
 <MudDialog Class="ph-award-dialog">
     <DialogContent>
         <div class="ph-award">
-            <div class="ph-award-amount ph-display">
-                <PointsBadge Value="Sum" Signed="true" />
-            </div>
-            <p class="ph-display ph-award-title">@Title</p>
-
-            @if (Entries.Count > 1 || Entries.Any(e => e.Comment is not null))
+            @if (Stars.Count > 0)
             {
-                <ul class="ph-award-list">
+                @* A new star: the star is the news, the points are a small note at the bottom. *@
+                <div class="ph-award-amount ph-award-stars">
+                    @foreach (var star in Stars)
+                    {
+                        <StarIcon Color="star.Color" />
+                    }
+                </div>
+                <p class="ph-display ph-award-title">@StarTitle</p>
+                @if (Stars.Count == 1)
+                {
+                    <p class="ph-award-sub">za úkol „@Stars[0].TaskName“</p>
+                }
+
+                <ul class="ph-award-list ph-award-list-small">
+                    @if (Stars.Count > 1)
+                    {
+                        @foreach (var star in Stars)
+                        {
+                            <li>
+                                <strong><StarIcon Color="star.Color" /></strong>
+                                <span>@StarColors.Label(star.Color) za úkol „@star.TaskName“</span>
+                            </li>
+                        }
+                    }
                     @foreach (var entry in Entries)
                     {
                         <li>
@@ -18,7 +36,31 @@
                             <span>@(entry.Comment ?? "Od organizátorů")</span>
                         </li>
                     }
+                    <li class="ph-award-total">
+                        <strong><PointsBadge Value="Sum" Signed="true" /></strong>
+                        <span>@(Stars.Count == 1 && Entries.Count == 0 ? "body navíc za hvězdu" : "celkem")</span>
+                    </li>
                 </ul>
+            }
+            else
+            {
+                <div class="ph-award-amount ph-display">
+                    <PointsBadge Value="Sum" Signed="true" />
+                </div>
+                <p class="ph-display ph-award-title">@Title</p>
+
+                @if (Entries.Count > 1 || Entries.Any(e => e.Comment is not null))
+                {
+                    <ul class="ph-award-list">
+                        @foreach (var entry in Entries)
+                        {
+                            <li>
+                                <strong><PointsBadge Value="entry.Points" Signed="true" /></strong>
+                                <span>@(entry.Comment ?? "Od organizátorů")</span>
+                            </li>
+                        }
+                    </ul>
+                }
             }
         </div>
     </DialogContent>
@@ -36,7 +78,15 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<PointEntryView> Entries { get; set; } = [];
 
-    private int Sum => Entries.Sum(e => e.Points);
+    /// <summary>Stars won since the last popup; they count towards the score, so they are in the sum.</summary>
+    [Parameter]
+    public IReadOnlyList<HeldStar> Stars { get; set; } = [];
+
+    private int Sum => Entries.Sum(e => e.Points) + Stars.Sum(s => StarColors.Points(s.Color));
+
+    private string StarTitle => Stars.Count == 1
+        ? $"Získáváš {char.ToLowerInvariant(StarColors.Accusative(Stars[0].Color)[0])}{StarColors.Accusative(Stars[0].Color)[1..]}!"
+        : $"Získáváš {Stars.Count} {CzechText.Plural(Stars.Count, "hvězdu", "hvězdy", "hvězd")}!";
 
     private string Title => Sum switch
     {

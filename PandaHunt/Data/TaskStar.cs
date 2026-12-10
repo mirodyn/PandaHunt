@@ -27,4 +27,7 @@ public class TaskStar
 
     /// <summary>When the current holder got it.</summary>
     public DateTime SinceUtc { get; set; }
+
+    /// <summary>Has the holder already been shown the "you got a star" popup for it?</summary>
+    public bool Announced { get; set; }
 }

@@ -21,11 +21,11 @@ public sealed record PuzzleResult(int Rank, string PlayerId, string PlayerName, 
 
 /// <summary>
 /// The "puzzle" (hádanka) task type: one answer, three hints that open in order and each cost points from the 10 the task is worth.
-/// The clock starts when the player presses Start (until then the puzzle stays hidden, its files too). Stars go to the ones who solved it, ranked by fewest hints,
-/// then fewest attempts, then shortest time (the star assignment itself isn't built yet; everything it needs is kept).
+/// The clock starts when the player presses Start (until then the puzzle stays hidden, its files too). Stars go to the three who solved it best: fewest hints,
+/// then fewest attempts, then shortest time (<see cref="RecountStarsAsync"/>, right after each solve).
 /// The answer is checked by the page's function, on the server. Points are given once, when the puzzle is solved.
 /// </summary>
-public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard, HuntTasks tasks)
+public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard, HuntTasks tasks, TaskStars stars)
 {
     public const int HintCount = 3;
 
@@ -176,6 +176,7 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
         if (points > 0)
             await scoreboard.AwardOnceAsync(playerId, points, $"{task.Name} – vyřešeno", $"task:{task.Id}:solved", cancellationToken);
         await tasks.MarkCompletedAsync(task.Id, playerId, cancellationToken);
+        await RecountStarsAsync(task.Id, cancellationToken); // before Changed, so the results screen already shows the star
         Changed?.Invoke();
         return result;
     }
@@ -199,6 +200,10 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
             .Select((r, i) => new PuzzleResult(i + 1, r.PlayerId, r.Name, r.HintsUsed, r.Attempts, r.Duration))
             .ToList();
     }
+
+    /// <summary>Hands the task's stars to the best three of the leaderboard (only players who solved it are in it).</summary>
+    public Task RecountStarsAsync(int taskId, CancellationToken cancellationToken = default) =>
+        stars.AwardByRankingAsync(taskId, async ct => (await GetLeaderboardAsync(taskId, ct)).Select(r => r.PlayerId).ToList(), cancellationToken);
 
     private static PuzzleState ToState(PuzzleProgress row) =>
         new(row.StartedAtUtc, row.HintsUsed, row.WrongAnswers, row.SolvedAtUtc, row.RulesSeenAtUtc);
