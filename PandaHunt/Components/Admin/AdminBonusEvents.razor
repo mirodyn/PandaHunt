@@ -20,52 +20,34 @@
         Admini si na stránce akce můžou polohu vyzkoušet, body ale nedostanou.
     </p>
 
-    <MudTable T="BonusEventView"
-              Items="events"
-              Loading="events is null"
-              Dense="true"
-              Hover="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.Sm"
-              Class="ph-admin-table">
-        <HeaderContent>
-            <MudTh>Akce</MudTh>
-            <MudTh>Kdy</MudTh>
-            <MudTh>Stav</MudTh>
-            <MudTh>Místo</MudTh>
-            <MudTh>Body</MudTh>
-            <MudTh>Vyzvedli</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            @{ var state = context.StateAt(Schedule.Now); }
-            <MudTd DataLabel="Akce"><a href="@BonusEvents.PageOf(context.Id)"><strong>@context.Name</strong></a></MudTd>
-            <MudTd DataLabel="Kdy">@Schedule.FormatRange(context.StartsAt, context.EndsAt)</MudTd>
-            <MudTd DataLabel="Stav">
-                <span class="ph-pill ph-pill-small @(state == BonusEventState.Live ? "on" : null)">@StateText(state)</span>
-            </MudTd>
-            <MudTd DataLabel="Místo">
-                <a href="@OsmLink(context)" target="_blank" rel="noopener" title="Otevřít na OpenStreetMap">@Geo.Format(context.Latitude, context.Longitude)</a>
-                <span class="ph-admin-muted">· @context.RadiusMeters m · @(context.ShowPlace ? "na mapě" : "tajné")</span>
-            </MudTd>
-            <MudTd DataLabel="Body">@context.Points</MudTd>
-            <MudTd DataLabel="Vyzvedli">@context.ClaimCount</MudTd>
-            <MudTd Class="ph-admin-row-actions">
-                <MudIconButton Icon="@Icons.Material.Filled.People" Size="Size.Small"
-                               aria-label="@($"Kdo vyzvedl {context.Name}")" title="Kdo vyzvedl body"
-                               OnClick="() => ClaimsAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               aria-label="@($"Upravit {context.Name}")" title="Upravit"
-                               OnClick="() => EditAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small"
-                               aria-label="@($"Smazat {context.Name}")" title="Smazat"
-                               OnClick="() => DeleteAsync(context)" />
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>Zatím žádné akce.</MudText>
-        </NoRecordsContent>
-    </MudTable>
+    @if (events is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (events.Count == 0)
+    {
+        <MudText>Zatím žádné akce.</MudText>
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var e in events)
+            {
+                var state = e.StateAt(Schedule.Now);
+                <li class="ph-list-row ph-list-tappable">
+                    <button type="button" class="ph-list-main" @onclick="() => EditAsync(e)" aria-label="@($"Otevřít {e.Name}")">
+                        <span class="ph-list-title">
+                            <strong>@e.Name</strong>
+                            <span class="ph-pill ph-pill-small @(state == BonusEventState.Live ? "on" : null)">@StateText(state)</span>
+                        </span>
+                        <span class="ph-list-sub">@Schedule.FormatRange(e.StartsAt, e.EndsAt)</span>
+                        <span class="ph-list-sub">@CzechText.Points(e.Points) · vyzvedlo @e.ClaimCount</span>
+                    </button>
+                    <span class="ph-list-end" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
+                </li>
+            }
+        </ul>
+    }
 </section>
 
 @code {
@@ -93,8 +75,21 @@
         var dialog = await Dialogs.ShowAsync<EditBonusEventDialog>(bonusEvent is null ? "Nová bonusová akce" : $"Upravit akci {bonusEvent.Name}", parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true });
 
-        if (await dialog.Result is { Canceled: false })
-            Snackbar.Add(bonusEvent is null ? "Akce přidána." : "Akce upravena.", Severity.Success);
+        if (await dialog.Result is not { Canceled: false } result)
+            return;
+
+        switch ((result.Data as AdminRowAction)?.Name)
+        {
+            case "claims" when bonusEvent is not null:
+                await ClaimsAsync(bonusEvent);
+                break;
+            case "delete" when bonusEvent is not null:
+                await DeleteAsync(bonusEvent);
+                break;
+            default:
+                Snackbar.Add(bonusEvent is null ? "Akce přidána." : "Akce upravena.", Severity.Success);
+                break;
+        }
     }
 
     private async Task ClaimsAsync(BonusEventView bonusEvent)

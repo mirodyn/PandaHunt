@@ -6,6 +6,14 @@
 
 <MudDialog>
     <DialogContent>
+        @if (EditedEvent is { } shown)
+        {
+            <dl class="ph-info-list">
+                <dt>Stav</dt><dd>@StateText(shown.StateAt(Schedule.Now))</dd>
+                <dt>Vyzvedli</dt><dd>@shown.ClaimCount</dd>
+                <dt>Místo</dt><dd>@(shown.ShowPlace ? "ukázané na mapě" : "tajné")</dd>
+            </dl>
+        }
         <div class="ph-event-edit pt-2">@* room for the first field's floating label *@
             <MudStack Spacing="3">
                 <MudTextField T="string"
@@ -90,6 +98,15 @@
                 Body už vyzvedlo @edited.ClaimCount. Změny se jich netýkají – body, které dostali, zůstanou.
             </p>
         }
+        @if (EditedEvent is not null)
+        {
+            <div class="ph-dialog-extra mt-3">
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.People"
+                           Disabled="saving" OnClick="CloseWithClaims">Kdo vyzvedl body</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteOutline"
+                           Disabled="saving" OnClick="CloseWithDelete">Smazat akci</MudButton>
+            </div>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => Dialog.Cancel()" Disabled="saving">Zrušit</MudButton>
@@ -104,6 +121,17 @@
     /// <summary>The event to edit, or null for a new one.</summary>
     [Parameter]
     public BonusEventView? EditedEvent { get; set; }
+
+    private void CloseWithClaims() => Dialog.Close(AdminRowAction.Close("claims"));
+
+    private void CloseWithDelete() => Dialog.Close(AdminRowAction.Close("delete"));
+
+    private static string StateText(BonusEventState state) => state switch
+    {
+        BonusEventState.Planned => "naplánovaná",
+        BonusEventState.Live => "probíhá",
+        _ => "skončila",
+    };
 
     private string? name;
     private string? description;

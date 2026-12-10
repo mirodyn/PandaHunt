@@ -1,7 +1,13 @@
 @inject UserAdministration Users
+@inject GameSchedule Schedule
 
 <MudDialog>
     <DialogContent>
+        <dl class="ph-info-list">
+            <dt>Tým</dt><dd>@(User.TeamName ?? "–")</dd>
+            <dt>Registrace</dt><dd>@Schedule.Format(User.RegisteredAtUtc)</dd>
+            <dt>Vzkazy</dt><dd>@User.MessageCount</dd>
+        </dl>
         <MudStack Spacing="3" Class="pt-2">@* room for the first field's floating label *@
             <MudTextField T="string" @bind-Value="userName" Label="Přezdívka" Variant="Variant.Outlined"
                           MaxLength="AccountRules.MaxUserNameLength" />
@@ -32,6 +38,18 @@
                     }
                 </ul>
             }
+            <div class="ph-dialog-extra">
+                @if (User.TeamName is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DriveFileRenameOutline"
+                               Disabled="saving" OnClick="CloseWithRename">Přejmenovat tým</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.PersonRemove"
+                               Disabled="saving" OnClick="CloseWithLeave">Vyndat z týmu</MudButton>
+                }
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteOutline"
+                           Disabled="@(saving || User.Id == CurrentUserId || User.IsConfiguredAdmin)"
+                           OnClick="CloseWithDelete">Smazat hráče</MudButton>
+            </div>
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -72,6 +90,13 @@
         isAdmin = User.IsAdmin;
         goldenPanda = User.GoldenPanda;
     }
+
+    // Rename/leave/delete are done by the list page (it has the confirm dialogs); this dialog just hands the choice back.
+    private void CloseWithRename() => Dialog.Close(DialogResult.Ok("rename"));
+
+    private void CloseWithLeave() => Dialog.Close(DialogResult.Ok("leave"));
+
+    private void CloseWithDelete() => Dialog.Close(DialogResult.Ok("delete"));
 
     private async Task SaveAsync()
     {

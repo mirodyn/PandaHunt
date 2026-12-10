@@ -41,51 +41,36 @@
         </p>
     }
 
-    <MudTable T="FloorCodeView"
-              Items="codes"
-              Loading="codes is null"
-              Dense="true"
-              Hover="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.Sm"
-              Class="ph-admin-table mt-4">
-        <HeaderContent>
-            <MudTh>Kód</MudTh>
-            <MudTh>Body</MudTh>
-            <MudTh>Stav</MudTh>
-            <MudTh>Našli</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="Kód"><strong>@context.Name</strong></MudTd>
-            <MudTd DataLabel="Body">@context.Points</MudTd>
-            <MudTd DataLabel="Stav">
-                <span class="ph-pill ph-pill-small @(context.IsActive ? "on" : null)">@(context.IsActive ? "zapnutý" : "vypnutý")</span>
-                @if (context.SingleUse)
-                {
-                    <span class="ph-pill ph-pill-small">@(context.ClaimCount > 0 ? "jednorázový – sebraný" : "jednorázový")</span>
-                }
-            </MudTd>
-            <MudTd DataLabel="Našli">@context.ClaimCount</MudTd>
-            <MudTd Class="ph-admin-row-actions">
-                <MudIconButton Icon="@Icons.Material.Filled.QrCode2" Size="Size.Small"
-                               aria-label="@($"QR kód {context.Name}")" title="QR kód"
-                               OnClick="() => ShowQrAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.People" Size="Size.Small"
-                               aria-label="@($"Kdo našel {context.Name}")" title="Kdo našel"
-                               OnClick="() => ClaimsAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               aria-label="@($"Upravit {context.Name}")" title="Upravit"
-                               OnClick="() => EditAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small"
-                               aria-label="@($"Smazat {context.Name}")" title="Smazat"
-                               OnClick="() => DeleteAsync(context)" />
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>Zatím žádné kódy.</MudText>
-        </NoRecordsContent>
-    </MudTable>
+    @if (codes is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-4" />
+    }
+    else if (codes.Count == 0)
+    {
+        <MudText Class="mt-4">Zatím žádné kódy.</MudText>
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var floor in codes)
+            {
+                <li class="ph-list-row ph-list-tappable">
+                    <button type="button" class="ph-list-main" @onclick="() => EditAsync(floor)" aria-label="@($"Otevřít {floor.Name}")">
+                        <span class="ph-list-title">
+                            <strong>@floor.Name</strong>
+                            <span class="ph-pill ph-pill-small @(floor.IsActive ? "on" : null)">@(floor.IsActive ? "zapnutý" : "vypnutý")</span>
+                            @if (floor.SingleUse)
+                            {
+                                <span class="ph-pill ph-pill-small">@(floor.ClaimCount > 0 ? "jednorázový – sebraný" : "jednorázový")</span>
+                            }
+                        </span>
+                        <span class="ph-list-sub">@CzechText.Points(floor.Points) · našlo @floor.ClaimCount</span>
+                    </button>
+                    <span class="ph-list-end" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
+                </li>
+            }
+        </ul>
+    }
 </section>
 
 <section class="ph-admin-section">
@@ -141,8 +126,27 @@
         var dialog = await Dialogs.ShowAsync<EditFloorCodeDialog>(code is null ? "Nové kódy" : $"Upravit kód {code.Name}", parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
 
-        if (await dialog.Result is { Canceled: false, Data: string summary })
+        if (await dialog.Result is not { Canceled: false } result)
+            return;
+
+        if (result.Data is string summary)
+        {
             Snackbar.Add(summary, Severity.Success);
+            return;
+        }
+
+        switch ((result.Data as AdminRowAction)?.Name)
+        {
+            case "qr" when code is not null:
+                await ShowQrAsync(code);
+                break;
+            case "claims" when code is not null:
+                await ClaimsAsync(code);
+                break;
+            case "delete" when code is not null:
+                await DeleteAsync(code);
+                break;
+        }
     }
 
     private async Task ShowQrAsync(FloorCodeView code)

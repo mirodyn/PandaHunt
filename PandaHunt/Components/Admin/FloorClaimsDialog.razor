@@ -14,18 +14,17 @@
         }
         else
         {
-            <MudTable T="FloorClaimView" Items="claims" Dense="true" Elevation="0" Breakpoint="Breakpoint.Xs" Class="ph-admin-table">
-                <HeaderContent>
-                    <MudTh>Hráč</MudTh>
-                    <MudTh>Kdy</MudTh>
-                    <MudTh>Body</MudTh>
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd DataLabel="Hráč"><strong>@context.PlayerName</strong></MudTd>
-                    <MudTd DataLabel="Kdy">@Schedule.Format(context.ClaimedAtUtc)</MudTd>
-                    <MudTd DataLabel="Body">@CzechText.SignedPoints(context.Points)</MudTd>
-                </RowTemplate>
-            </MudTable>
+            <ul class="ph-list">
+                @foreach (var claim in claims)
+                {
+                    <li class="ph-list-row">
+                        <div class="ph-list-main">
+                            <span class="ph-list-title"><strong>@claim.PlayerName</strong> @CzechText.SignedPoints(claim.Points)</span>
+                            <span class="ph-list-sub">@Schedule.Format(claim.ClaimedAtUtc)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
         }
     </DialogContent>
     <DialogActions>

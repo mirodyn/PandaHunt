@@ -15,64 +15,43 @@
     </div>
     <p>
         Hráči vidí na stránce <a href="/lov">Lov</a> všechny úkoly, řazené podle data „Aktivní od“. Do té doby
-        (nebo bez data) je úkol jen naplánovaný. Každý měsíc dostane jeden z naprogramovaných úkolů (seznam je pod tabulkou):
+        (nebo bez data) je úkol jen naplánovaný. Každý měsíc dostane jeden z naprogramovaných úkolů (seznam je pod tímhle):
         při úpravě měsíce ho vybereš podle jména. Aktivní úkol bez vybraného úkolu jde jen vidět, ne otevřít.
     </p>
 
-    <MudTable T="HuntTaskView"
-              Items="tasks"
-              Loading="tasks is null"
-              Dense="true"
-              Hover="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.Sm"
-              Class="ph-admin-table">
-        <HeaderContent>
-            <MudTh>Úkol</MudTh>
-            <MudTh>Typ</MudTh>
-            <MudTh>Aktivní od</MudTh>
-            <MudTh>Stránka</MudTh>
-            <MudTh>Splnili</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            @{ var type = TaskTypes.Get(context.Type); }
-            <MudTd DataLabel="Úkol"><strong>@context.Name</strong></MudTd>
-            <MudTd DataLabel="Typ">
-                <span class="ph-admin-type"><MudIcon Icon="@type.Icon" Size="Size.Small" /> @type.Label</span>
-            </MudTd>
-            <MudTd DataLabel="Aktivní od">@(context.OpensAt is { } opens ? Schedule.Format(opens) : "–")</MudTd>
-            <MudTd DataLabel="Stránka">
-                @if (context.Link is { } link)
-                {
-                    <a href="@link" target="_blank" rel="noopener">@link</a>
-                }
-                else if (context.OpensAt is { } opens && Schedule.Now >= opens)
-                {
-                    <span class="ph-pill on ph-pill-small" title="Úkol je aktivní, ale hráči ho nemají kde otevřít">chybí!</span>
-                }
-                else
-                {
-                    @("–")
-                }
-            </MudTd>
-            <MudTd DataLabel="Splnili">@context.CompletedCount</MudTd>
-            <MudTd Class="ph-admin-row-actions">
-                <MudIconButton Icon="@Icons.Material.Filled.Checklist" Size="Size.Small"
-                               aria-label="@($"Kdo splnil {context.Name}")" title="Kdo splnil"
-                               OnClick="() => CompletionsAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               aria-label="@($"Upravit {context.Name}")" title="Upravit"
-                               OnClick="() => EditAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small"
-                               aria-label="@($"Smazat {context.Name}")" title="Smazat"
-                               OnClick="() => DeleteAsync(context)" />
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>Zatím tu nejsou žádné úkoly.</MudText>
-        </NoRecordsContent>
-    </MudTable>
+    @if (tasks is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (tasks.Count == 0)
+    {
+        <MudText>Zatím tu nejsou žádné úkoly.</MudText>
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var task in tasks)
+            {
+                var type = TaskTypes.Get(task.Type);
+                <li class="ph-list-row ph-list-tappable">
+                    <button type="button" class="ph-list-main" @onclick="() => EditAsync(task)" aria-label="@($"Otevřít {task.Name}")">
+                        <span class="ph-list-title">
+                            <strong>@task.Name</strong>
+                            @if (task.Link is null && task.OpensAt is { } opens && Schedule.Now >= opens)
+                            {
+                                <span class="ph-pill on ph-pill-small" title="Úkol je aktivní, ale hráči ho nemají kde otevřít">chybí stránka!</span>
+                            }
+                        </span>
+                        <span class="ph-list-sub">
+                            <MudIcon Icon="@type.Icon" Size="Size.Small" Style="vertical-align: text-bottom" /> @type.Label · od @(task.OpensAt is { } from ? Schedule.Format(from) : "–")
+                        </span>
+                        <span class="ph-list-sub">@(task.Link ?? "bez stránky") · splnili @task.CompletedCount</span>
+                    </button>
+                    <span class="ph-list-end" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
+                </li>
+            }
+        </ul>
+    }
 </section>
 
 <section class="ph-admin-section">
@@ -81,38 +60,23 @@
         Všechny naprogramované úkoly (stránky ve složce Components/Pages/Tasks) a který měsíc ho právě používá.
         Nový úkol se tu objeví po nasazení nové verze. Odkaz otevře úkol jako náhled, nic se při něm neukládá.
     </p>
-    <MudSimpleTable Dense="true" Hover="true" Class="ph-admin-table">
-        <thead>
-            <tr>
-                <th>Úkol</th>
-                <th>Typ</th>
-                <th>Adresa</th>
-                <th>Používá měsíc</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var entry in TaskPages.All)
-            {
-                var pageType = TaskTypes.Get(entry.TypeKey);
-                var user = tasks?.FirstOrDefault(t => TaskPages.SameLink(t.Link, entry.Route));
-                <tr>
-                    <td><strong>@entry.Name</strong></td>
-                    <td><span class="ph-admin-type"><MudIcon Icon="@pageType.Icon" Size="Size.Small" /> @pageType.Label</span></td>
-                    <td><a href="@entry.Route" target="_blank" rel="noopener">@entry.Route</a></td>
-                    <td>
-                        @if (user is not null)
-                        {
-                            <span>@user.Name</span>
-                        }
-                        else
-                        {
-                            <span class="ph-admin-muted">nepřiřazený</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </MudSimpleTable>
+    <ul class="ph-list">
+        @foreach (var entry in TaskPages.All)
+        {
+            var pageType = TaskTypes.Get(entry.TypeKey);
+            var user = tasks?.FirstOrDefault(t => TaskPages.SameLink(t.Link, entry.Route));
+            <li class="ph-list-row">
+                <div class="ph-list-main">
+                    <span class="ph-list-title"><strong>@entry.Name</strong></span>
+                    <span class="ph-list-sub">
+                        <MudIcon Icon="@pageType.Icon" Size="Size.Small" Style="vertical-align: text-bottom" /> @pageType.Label ·
+                        <a href="@entry.Route" target="_blank" rel="noopener">@entry.Route</a>
+                    </span>
+                    <span class="ph-list-sub">@(user is not null ? $"Používá měsíc: {user.Name}" : "nepřiřazený")</span>
+                </div>
+            </li>
+        }
+    </ul>
 </section>
 
 @code {
@@ -130,8 +94,21 @@
         var dialog = await Dialogs.ShowAsync<EditTaskDialog>(task is null ? "Nový úkol" : $"Upravit úkol {task.Name}", parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
 
-        if (await dialog.Result is { Canceled: false })
-            Snackbar.Add(task is null ? "Úkol přidán." : "Úkol upraven.", Severity.Success);
+        if (await dialog.Result is not { Canceled: false } result)
+            return;
+
+        switch ((result.Data as AdminRowAction)?.Name)
+        {
+            case "completions" when task is not null:
+                await CompletionsAsync(task);
+                break;
+            case "delete" when task is not null:
+                await DeleteAsync(task);
+                break;
+            default:
+                Snackbar.Add(task is null ? "Úkol přidán." : "Úkol upraven.", Severity.Success);
+                break;
+        }
     }
 
     private async Task CompletionsAsync(HuntTaskView task)

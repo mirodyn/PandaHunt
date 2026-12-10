@@ -1,78 +1,69 @@
-@* Player list: edit (nickname, e-mail, password, admin) and delete. *@
+@* Player list: a tappable row per player opens a dialog with all info, edit form and team/delete actions. *@
 @using System.Security.Claims
 @inject UserAdministration Users
 @inject Teams Teams
-@inject GameSchedule Schedule
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
-<MudTable T="UserRow"
-          Items="rows"
-          Filter="Matches"
-          Loading="rows is null"
-          Dense="true"
-          Hover="true"
-          Elevation="0"
-          Breakpoint="Breakpoint.Sm"
-          MultiSelection="true"
-          @bind-SelectedItems="selected"
-          Class="ph-admin-table">
-    <ToolBarContent>
-        <MudText Typo="Typo.subtitle1">@CountText</MudText>
+<div class="ph-list-toolbar">
+    <MudText Typo="Typo.subtitle1">@CountText</MudText>
+    <MudTextField T="string"
+                  @bind-Value="search"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Dense"
+                  Placeholder="Hledat přezdívku nebo e-mail"
+                  Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Filled.Search"
+                  Immediate="true"
+                  Clearable="true"
+                  Class="ph-admin-search" />
+    <div class="ph-list-toolbar-row">
         <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Groups"
-                   Disabled="@(selected.Count < 2)" OnClick="MergeAsync" Class="mr-3">Spojit do týmu</MudButton>
-        <MudSpacer />
-        <MudTextField T="string"
-                      @bind-Value="search"
-                      Variant="Variant.Outlined"
-                      Margin="Margin.Dense"
-                      Placeholder="Hledat přezdívku nebo e-mail"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
-                      Immediate="true"
-                      Clearable="true"
-                      Class="ph-admin-search" />
-    </ToolBarContent>
-    <HeaderContent>
-        <MudTh>Přezdívka</MudTh>
-        <MudTh>E-mail</MudTh>
-        <MudTh>Tým</MudTh>
-        <MudTh>Registrace</MudTh>
-        <MudTh>Vzkazy</MudTh>
-        <MudTh></MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="Přezdívka">
-            <strong>@context.UserName</strong>
-            <BadgeList Kinds="@(context.GoldenPanda ? [BadgeKind.GoldenPanda] : null)" />
-            @if (context.IsAdmin)
-            {
-                <span class="ph-pill on ph-pill-small">admin</span>
-            }
-        </MudTd>
-        <MudTd DataLabel="E-mail">@context.Email</MudTd>
-        <MudTd DataLabel="Tým">@context.TeamName</MudTd>
-        <MudTd DataLabel="Registrace">@Schedule.Format(context.RegisteredAtUtc)</MudTd>
-        <MudTd DataLabel="Vzkazy">@context.MessageCount</MudTd>
-        <MudTd Class="ph-admin-row-actions">
-            @if (context.TeamName is not null)
-            {
-                <MudIconButton Icon="@Icons.Material.Filled.DriveFileRenameOutline" Size="Size.Small" aria-label="@($"Přejmenovat tým {context.TeamName}")"
-                               title="Přejmenovat tým" OnClick="() => RenameTeamAsync(context)" />
-                <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Size="Size.Small" aria-label="@($"Vyndat {context.UserName} z týmu")"
-                               title="Vyndat z týmu (začne bez bodů)" OnClick="() => LeaveAsync(context)" />
-            }
-            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@($"Upravit {context.UserName}")"
-                           OnClick="() => EditAsync(context)" />
-            <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small" aria-label="@($"Smazat {context.UserName}")"
-                           Disabled="@(context.Id == currentUserId || context.IsConfiguredAdmin)"
-                           OnClick="() => DeleteAsync(context)" />
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
+                   Disabled="@(selected.Count < 2)" OnClick="MergeAsync">Spojit do týmu</MudButton>
+        <span class="ph-admin-muted">@(selected.Count < 2 ? "Zaškrtni aspoň dva hráče." : $"Označeno: {selected.Count}")</span>
+    </div>
+</div>
+
+@if (rows is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    var shown = rows.Where(Matches).ToList();
+    @if (shown.Count == 0)
+    {
         <MudText>@(string.IsNullOrWhiteSpace(search) ? "Zatím se nikdo nezaregistroval." : "Nikoho takového nevidím.")</MudText>
-    </NoRecordsContent>
-</MudTable>
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var row in shown)
+            {
+                <li class="ph-list-row ph-list-tappable">
+                    <label class="ph-list-check" title="Označit pro spojení do týmu">
+                        <input type="checkbox" checked="@selected.Contains(row)" @onchange="e => Toggle(row, e.Value is true)"
+                               aria-label="@($"Označit {row.UserName}")" />
+                    </label>
+                    <button type="button" class="ph-list-main" @onclick="() => EditAsync(row)" aria-label="@($"Otevřít {row.UserName}")">
+                        <span class="ph-list-title">
+                            <strong>@row.UserName</strong>
+                            <BadgeList Kinds="@(row.GoldenPanda ? [BadgeKind.GoldenPanda] : null)" />
+                            @if (row.IsAdmin)
+                            {
+                                <span class="ph-pill on ph-pill-small">admin</span>
+                            }
+                        </span>
+                        <span class="ph-list-sub">
+                            @(row.TeamName is not null ? $"Tým {row.TeamName} · " : "")@row.Email
+                        </span>
+                    </button>
+                    <span class="ph-list-end" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
+                </li>
+            }
+        </ul>
+    }
+}
 
 @code {
     [CascadingParameter]
@@ -103,6 +94,14 @@
         || row.UserName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
         || (row.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
 
+    private void Toggle(UserRow row, bool on)
+    {
+        if (on)
+            selected.Add(row);
+        else
+            selected.Remove(row);
+    }
+
     private async Task EditAsync(UserRow row)
     {
         var parameters = new DialogParameters<EditUserDialog>
@@ -113,13 +112,26 @@
         var dialog = await Dialogs.ShowAsync<EditUserDialog>($"Upravit hráče {row.UserName}", parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
 
-        if (await dialog.Result is { Canceled: false })
+        if (await dialog.Result is not { Canceled: false } result)
+            return;
+
+        switch (result.Data as string)
         {
-            Snackbar.Add("Hráč upraven.", Severity.Success);
-            await ReloadAsync();
+            case "rename":
+                await RenameTeamAsync(row);
+                break;
+            case "leave":
+                await LeaveAsync(row);
+                break;
+            case "delete":
+                await DeleteAsync(row);
+                break;
+            default:
+                Snackbar.Add("Hráč upraven.", Severity.Success);
+                await ReloadAsync();
+                break;
         }
     }
-
 
     private async Task MergeAsync()
     {

@@ -4,6 +4,13 @@
 
 <MudDialog>
     <DialogContent>
+        @if (EditedTask is { } shown)
+        {
+            <dl class="ph-info-list">
+                <dt>Splnili</dt><dd>@shown.CompletedCount</dd>
+                <dt>Typ</dt><dd>@TaskTypes.Get(shown.Type).Label</dd>
+            </dl>
+        }
         <MudStack Spacing="3" Class="pt-2">@* room for the first field's floating label *@
             <MudTextField T="string"
                           @bind-Value="name"
@@ -70,6 +77,15 @@
                     }
                 </ul>
             }
+            @if (EditedTask is not null)
+            {
+                <div class="ph-dialog-extra">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Checklist"
+                               Disabled="saving" OnClick="CloseWithCompletions">Kdo splnil</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteOutline"
+                               Disabled="saving" OnClick="CloseWithDelete">Smazat úkol</MudButton>
+                </div>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -105,6 +121,10 @@
         selected = TaskPages.Normalize(EditedTask?.Link) ?? None;
         others = (await Tasks.GetAllAsync()).Where(t => t.Id != (EditedTask?.Id ?? 0)).ToList();
     }
+
+    private void CloseWithCompletions() => Dialog.Close(AdminRowAction.Close("completions"));
+
+    private void CloseWithDelete() => Dialog.Close(AdminRowAction.Close("delete"));
 
     private TaskPageInfo? PageOf(string? link) => string.IsNullOrEmpty(link) ? null : TaskPages.Find(link);
 

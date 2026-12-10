@@ -1,8 +1,16 @@
 @* Create one or more "Body na zemi" codes, or edit one (its QR stays the same). *@
 @inject FloorCodes Codes
+@inject GameSchedule Schedule
 
 <MudDialog>
     <DialogContent>
+        @if (EditedCode is { } shown)
+        {
+            <dl class="ph-info-list">
+                <dt>Našli</dt><dd>@shown.ClaimCount</dd>
+                <dt>Vytvořen</dt><dd>@Schedule.Format(shown.CreatedAtUtc)</dd>
+            </dl>
+        }
         <MudStack Spacing="3" Class="pt-2">@* room for the first field's floating label *@
             <MudTextField T="string"
                           @bind-Value="name"
@@ -46,6 +54,17 @@
             {
                 <MudText Typo="Typo.body2">Kód už našlo @edited.ClaimCount. Změna bodů se jich netýká – co dostali, zůstane.</MudText>
             }
+            @if (EditedCode is not null)
+            {
+                <div class="ph-dialog-extra">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.QrCode2"
+                               Disabled="saving" OnClick="CloseWithQr">QR kód</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.People"
+                               Disabled="saving" OnClick="CloseWithClaims">Kdo našel</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteOutline"
+                               Disabled="saving" OnClick="CloseWithDelete">Smazat kód</MudButton>
+                </div>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -82,6 +101,12 @@
             showName = code.ShowName;
         }
     }
+
+    private void CloseWithQr() => Dialog.Close(AdminRowAction.Close("qr"));
+
+    private void CloseWithClaims() => Dialog.Close(AdminRowAction.Close("claims"));
+
+    private void CloseWithDelete() => Dialog.Close(AdminRowAction.Close("delete"));
 
     private async Task SaveAsync()
     {

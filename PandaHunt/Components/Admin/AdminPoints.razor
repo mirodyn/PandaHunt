@@ -19,85 +19,69 @@
         Body = historie níž + hvězdy, které hráč právě drží (rozdávají se u úkolů v záložce Úkoly).
     </p>
 
-    <MudTable T="Standing"
-              Items="standings"
-              Loading="standings is null"
-              Dense="true"
-              Hover="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.Sm"
-              Class="ph-admin-table">
-        <HeaderContent>
-            <MudTh>Pořadí</MudTh>
-            <MudTh>Hráč</MudTh>
-            <MudTh>Hvězdy</MudTh>
-            <MudTh>Body</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="Pořadí">@context.Rank.</MudTd>
-            <MudTd DataLabel="Hráč"><strong>@context.PlayerName</strong></MudTd>
-            <MudTd DataLabel="Hvězdy">
-                @if (context.Stars.Count > 0)
-                {
-                    <StarTally Counts="context.Stars" Class="ph-admin-stars" />
-                    <span class="ph-admin-muted"> = @CzechText.Points(context.Stars.Points)</span>
-                }
-                else
-                {
-                    @("–")
-                }
-            </MudTd>
-            <MudTd DataLabel="Body"><strong>@context.Total</strong></MudTd>
-            <MudTd Class="ph-admin-row-actions">
-                <MudButton Variant="Variant.Outlined"
-                           Size="Size.Small"
-                           StartIcon="@Icons.Material.Filled.Add"
-                           aria-label="@($"Body pro {context.PlayerName}")"
-                           OnClick="() => AwardAsync(context)">Body</MudButton>
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>Zatím tu nejsou žádní hráči.</MudText>
-        </NoRecordsContent>
-    </MudTable>
+    @if (standings is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (standings.Count == 0)
+    {
+        <MudText>Zatím tu nejsou žádní hráči.</MudText>
+    }
+    else
+    {
+        @* Tap a player to give or take away points. *@
+        <ul class="ph-list">
+            @foreach (var standing in standings)
+            {
+                <li class="ph-list-row ph-list-tappable">
+                    <button type="button" class="ph-list-main" @onclick="() => AwardAsync(standing)" aria-label="@($"Body pro {standing.PlayerName}")">
+                        <span class="ph-list-title"><span class="ph-admin-muted">@standing.Rank.</span> <strong>@standing.PlayerName</strong></span>
+                        @if (standing.Stars.Count > 0)
+                        {
+                            <span class="ph-list-sub">
+                                <StarTally Counts="standing.Stars" Class="ph-admin-stars" /> = @CzechText.Points(standing.Stars.Points)
+                            </span>
+                        }
+                    </button>
+                    <span class="ph-list-end">@standing.Total<MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
+                </li>
+            }
+        </ul>
+    }
 </section>
 
 <section class="ph-admin-section">
     <h2 class="ph-display">Historie</h2>
     <p>Každé přidání a ubrání bodů. Smazáním záznamu se změna vrátí.</p>
 
-    <MudTable T="PointEntryView"
-              Items="history"
-              Loading="history is null"
-              Dense="true"
-              Hover="true"
-              Elevation="0"
-              Breakpoint="Breakpoint.Sm"
-              Class="ph-admin-table">
-        <HeaderContent>
-            <MudTh>Kdy</MudTh>
-            <MudTh>Hráč</MudTh>
-            <MudTh>Body</MudTh>
-            <MudTh>Komentář</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="Kdy">@Schedule.Format(context.CreatedAtUtc)</MudTd>
-            <MudTd DataLabel="Hráč">@context.PlayerName</MudTd>
-            <MudTd DataLabel="Body"><strong>@CzechText.SignedPoints(context.Points)</strong></MudTd>
-            <MudTd DataLabel="Komentář">@(context.Comment ?? "–")</MudTd>
-            <MudTd Class="ph-admin-row-actions">
-                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
-                               Size="Size.Small"
-                               aria-label="Smazat záznam"
-                               OnClick="() => DeleteAsync(context)" />
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText>Zatím nikdo žádné body nedostal.</MudText>
-        </NoRecordsContent>
-    </MudTable>
+    @if (history is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (history.Count == 0)
+    {
+        <MudText>Zatím nikdo žádné body nedostal.</MudText>
+    }
+    else
+    {
+        <ul class="ph-list">
+            @foreach (var entry in history)
+            {
+                <li class="ph-list-row">
+                    <div class="ph-list-main">
+                        <span class="ph-list-title"><strong>@CzechText.SignedPoints(entry.Points)</strong> @entry.PlayerName</span>
+                        <span class="ph-list-sub">@Schedule.Format(entry.CreatedAtUtc) · @(entry.Comment ?? "–")</span>
+                    </div>
+                    <span class="ph-list-end">
+                        <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
+                                       Size="Size.Small"
+                                       aria-label="@($"Smazat záznam: {entry.PlayerName} {CzechText.SignedPoints(entry.Points)}")"
+                                       OnClick="() => DeleteAsync(entry)" />
+                    </span>
+                </li>
+            }
+        </ul>
+    }
 </section>
 
 @code {
