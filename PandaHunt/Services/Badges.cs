@@ -27,9 +27,9 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
     [
         new(BadgeKind.NumberOne, "Zlatá jednička", "Právě vede žebříček."),
         new(BadgeKind.GoldenPanda, "Zlatá panda", "Vítěz některého z minulých ročníků PandaHunt."),
-        new(BadgeKind.Key, "Zlatý klíč", "Otevírá dveře, o kterých ostatní nevědí."),
-        new(BadgeKind.Magnifier, "Bystré oko", "Tomu, kdo se dívá pozorně, se odhalí i to skryté."),
-        new(BadgeKind.Sprout, "Bambusový výhonek", "Vyklubal se ve správnou chvíli."),
+        new(BadgeKind.Key, "Zlatý klíč", "Za pečlivé hledání."),
+        new(BadgeKind.Magnifier, "Bystré oko", "Za pečlivé hledání a bystré oko."),
+        new(BadgeKind.Sprout, "Bambusový výhonek", "Za pečlivé hledání a trpělivost."),
         new(BadgeKind.Admin, "Panda v helmě", "Organizátor lovu."),
     ];
 
