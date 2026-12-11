@@ -59,10 +59,13 @@ public sealed class HallFrames(
 
     private readonly SemaphoreSlim gate = new(1, 1);
 
-    /// <summary>A player flips a picture. <paramref name="playerId"/> null = an admin looking (nothing is given).</summary>
-    public async Task<HallFlipResult> FlipAsync(int frame, string? playerId, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// A player flips a picture. <paramref name="playerId"/> (the point goes to the team's player) and <paramref name="userId"/>
+    /// (the badge goes to the login); both null = an admin looking (nothing is given).
+    /// </summary>
+    public async Task<HallFlipResult> FlipAsync(int frame, string? playerId, string? userId, CancellationToken cancellationToken = default)
     {
-        var preview = playerId is null;
+        var preview = playerId is null || userId is null;
         switch (frame)
         {
             case CobwebFrame:
@@ -90,7 +93,7 @@ public sealed class HallFrames(
                 if (preview)
                     return new HallFlipResult(HallFlipOutcome.Badge, window.Kind, Preview: true);
 
-                var given = await badges.GrantCollectableAsync(playerId!, window.Kind, cancellationToken);
+                var given = await badges.GrantCollectableAsync(userId!, window.Kind, cancellationToken);
                 return new HallFlipResult(given ? HallFlipOutcome.Badge : HallFlipOutcome.BadgeAlready, window.Kind);
             }
 
@@ -145,7 +148,7 @@ public sealed class HallFrames(
             .Where(w => w.StartsAtUtc >= since)
             .OrderByDescending(w => w.StartsAtUtc)
             .ToListAsync(cancellationToken);
-        var grants = await db.PlayerBadges.AsNoTracking()
+        var grants = await db.UserBadges.AsNoTracking()
             .Where(b => b.GrantedAtUtc >= since)
             .Select(b => new { b.Kind, b.GrantedAtUtc })
             .ToListAsync(cancellationToken);

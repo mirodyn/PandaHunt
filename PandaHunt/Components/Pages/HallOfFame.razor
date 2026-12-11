@@ -1,5 +1,6 @@
 @page "/sin-slavy"
 @attribute [Authorize]
+@using System.Security.Claims
 @inject IWebHostEnvironment Environment
 @inject HallFrames Frames
 @inject Teams Teams
@@ -100,10 +101,11 @@
         {
             var user = (await AuthenticationState).User;
             var playerId = user.IsInRole(AppRoles.Admin) ? null : await Teams.GetPlayerIdAsync(user);
-            if (playerId is null && !user.IsInRole(AppRoles.Admin))
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if ((playerId is null || userId is null) && !user.IsInRole(AppRoles.Admin))
                 return;
 
-            results[frame] = await Frames.FlipAsync(frame, playerId);
+            results[frame] = await Frames.FlipAsync(frame, playerId, userId);
             flipped[frame] = true;
         }
         finally

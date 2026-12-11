@@ -51,6 +51,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The running clock is vague text ("Méně než hodina"), not digits: smaller. */
+.ph-wh-clock-rough {
+    font-size: 1.15rem;
+    white-space: nowrap;
+}
+
 .ph-wh-banner {
     margin: 0 0 0.6rem;
     padding: 0.3rem 0.7rem;
@@ -559,6 +565,10 @@ body:has(.ph-wh-fill) .ph-nudge {
 
     .ph-wh-clock-time {
         font-size: 1.4rem;
+    }
+
+    .ph-wh-clock-rough {
+        font-size: 0.95rem;
     }
 
     /* The step names are left to screen readers: the numbers and the points say it. */

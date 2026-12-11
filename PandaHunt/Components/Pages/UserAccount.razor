@@ -107,7 +107,6 @@
     private NotificationState? state;
     private bool passwordChanged;
     private IReadOnlyList<OwnedBadge> myBadges = [];
-    private string? playerId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,14 +127,12 @@
         email = state?.Email ?? email;
         registeredAt = await Preferences.GetRegisteredAtAsync(userId);
 
-        playerId = await Teams.GetPlayerIdAsync((await AuthenticationState).User);
-        myBadges = playerId is null ? [] : await Badges.GetOwnedAsync(playerId);
+        myBadges = await Badges.GetOwnedAsync(userId);
     }
 
     private async Task SetBadgeAsync(BadgeKind kind, bool visible)
     {
-        if (playerId is not null)
-            await Badges.SetVisibleAsync(playerId, kind, visible); // reloads this page through Scoreboard.Changed
+        await Badges.SetVisibleAsync(userId, kind, visible); // reloads this page through Scoreboard.Changed
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>

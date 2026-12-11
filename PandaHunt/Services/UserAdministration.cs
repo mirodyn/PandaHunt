@@ -54,17 +54,17 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
             })
             .ToListAsync();
 
-        var given = (await db.PlayerBadges.AsNoTracking()
+        var given = (await db.UserBadges.AsNoTracking()
                 .Where(b => Badges.AdminGiven.Contains(b.Kind))
-                .Select(b => new { b.PlayerId, b.Kind })
+                .Select(b => new { b.UserId, b.Kind })
                 .ToListAsync())
-            .GroupBy(b => b.PlayerId)
+            .GroupBy(b => b.UserId)
             .ToDictionary(g => g.Key, g => (IReadOnlySet<BadgeKind>)g.Select(b => b.Kind).ToHashSet());
 
         return users
             .Select(u => new UserRow(u.Id, u.UserName ?? "", u.Email, u.RegisteredAtUtc, u.IsAdmin,
                 bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName,
-                given.GetValueOrDefault(u.PlayerId)))
+                given.GetValueOrDefault(u.Id)))
             .ToList();
     }
 
@@ -132,7 +132,7 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
         if (errors.Count == 0)
         {
             foreach (var kind in Badges.AdminGiven)
-                await badges.SetAsync(user.PlayerId, kind, edit.Given?.Contains(kind) == true); // refreshes open pages itself
+                await badges.SetAsync(user.Id, kind, edit.Given?.Contains(kind) == true); // refreshes open pages itself
         }
 
         if (errors.Count == 0 && edit.IsAdmin)

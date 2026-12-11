@@ -8,13 +8,16 @@ namespace PandaHunt.Services;
 /// A row of the leaderboard: <see cref="Points"/> from the point log plus the stars held right now.
 /// Players are ranked by <see cref="Total"/>; tied players share a rank (1, 1, 3, ...).
 /// </summary>
-public sealed record Standing(int Rank, string PlayerId, string PlayerName, int Points, StarCounts Stars, IReadOnlyList<string>? Members = null)
+public sealed record Standing(int Rank, string PlayerId, string PlayerName, int Points, StarCounts Stars, IReadOnlyList<StandingMember>? Members = null)
 {
     public int Total => Points + Stars.Points;
 
-    /// <summary>A team: several logins share this player (<see cref="Members"/> lists their nicknames).</summary>
+    /// <summary>A team: several logins share this player (<see cref="Members"/> lists them).</summary>
     public bool IsTeam => Members is { Count: > 1 };
 }
+
+/// <summary>A login of a player (one for a single player, several for a team).</summary>
+public sealed record StandingMember(string UserId, string Name);
 
 public sealed record PointEntryView(int Id, string PlayerId, string PlayerName, int Points, string? Comment, DateTime CreatedAtUtc);
 
@@ -60,13 +63,13 @@ public sealed class Scoreboard(IDbContextFactory<AppDbContext> dbFactory, TimePr
                 p.Id,
                 p.Name,
                 p.IsTeam,
-                Members = p.Members.OrderBy(m => m.RegisteredAtUtc).Select(m => m.UserName!).ToList(),
+                Members = p.Members.OrderBy(m => m.RegisteredAtUtc).Select(m => new { m.Id, Name = m.UserName! }).ToList(),
                 Points = db.PointEntries.Where(e => e.PlayerId == p.Id).Sum(e => e.Points),
             })
             .ToListAsync(cancellationToken);
 
         var ordered = players
-            .Select(p => new Standing(0, p.Id, p.Name, p.Points, stars.GetValueOrDefault(p.Id, StarCounts.None), p.IsTeam ? p.Members : null))
+            .Select(p => new Standing(0, p.Id, p.Name, p.Points, stars.GetValueOrDefault(p.Id, StarCounts.None), p.Members.Select(m => new StandingMember(m.Id, m.Name)).ToList()))
             .OrderByDescending(p => p.Total)
             .ThenBy(p => p.PlayerName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();

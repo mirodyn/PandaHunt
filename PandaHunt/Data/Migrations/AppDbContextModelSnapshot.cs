@@ -435,18 +435,18 @@ namespace PandaHunt.Data.Migrations
                     b.ToTable("GameSettings");
                 });
 
-            modelBuilder.Entity("PandaHunt.Data.HiddenBadge", b =>
+            modelBuilder.Entity("PandaHunt.Data.HiddenUserBadge", b =>
                 {
-                    b.Property<string>("PlayerId")
+                    b.Property<string>("UserId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Kind")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
-                    b.HasKey("PlayerId", "Kind");
+                    b.HasKey("UserId", "Kind");
 
-                    b.ToTable("HiddenBadges");
+                    b.ToTable("HiddenUserBadges");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.HuntTask", b =>
@@ -559,26 +559,6 @@ namespace PandaHunt.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Players");
-                });
-
-            modelBuilder.Entity("PandaHunt.Data.PlayerBadge", b =>
-                {
-                    b.Property<string>("PlayerId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Kind")
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("GrantedAtUtc")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("Seen")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("PlayerId", "Kind");
-
-                    b.ToTable("PlayerBadges");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.PointEntry", b =>
@@ -734,6 +714,26 @@ namespace PandaHunt.Data.Migrations
                     b.HasIndex("PlayerId");
 
                     b.ToTable("TaskStars");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.UserBadge", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("GrantedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Seen")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "Kind");
+
+                    b.ToTable("UserBadges");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.WebHuntProgress", b =>
@@ -912,15 +912,15 @@ namespace PandaHunt.Data.Migrations
                     b.Navigation("Player");
                 });
 
-            modelBuilder.Entity("PandaHunt.Data.HiddenBadge", b =>
+            modelBuilder.Entity("PandaHunt.Data.HiddenUserBadge", b =>
                 {
-                    b.HasOne("PandaHunt.Data.Player", "Player")
+                    b.HasOne("PandaHunt.Data.ApplicationUser", "User")
                         .WithMany()
-                        .HasForeignKey("PlayerId")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Player");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.Message", b =>
@@ -932,17 +932,6 @@ namespace PandaHunt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
-                });
-
-            modelBuilder.Entity("PandaHunt.Data.PlayerBadge", b =>
-                {
-                    b.HasOne("PandaHunt.Data.Player", "Player")
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.PointEntry", b =>
@@ -1030,6 +1019,17 @@ namespace PandaHunt.Data.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("PandaHunt.Data.UserBadge", b =>
+                {
+                    b.HasOne("PandaHunt.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PandaHunt.Data.WebHuntProgress", b =>

@@ -16,6 +16,7 @@
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     private string? playerId;
+    private string? userId; // badges belong to the login, points and stars to the player
     private bool showing;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -23,8 +24,10 @@
         if (!firstRender || AuthenticationState is null)
             return;
 
-        playerId = await Teams.GetPlayerIdAsync((await AuthenticationState).User);
-        if (playerId is null)
+        var user = (await AuthenticationState).User;
+        playerId = await Teams.GetPlayerIdAsync(user);
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (playerId is null || userId is null)
             return;
 
         Scoreboard.Changed += OnScoreboardChanged;
@@ -40,7 +43,7 @@
 
     private async Task AnnounceAsync()
     {
-        if (showing || playerId is null)
+        if (showing || playerId is null || userId is null)
             return;
 
         try
@@ -48,7 +51,7 @@
             var unseen = await Scoreboard.GetUnseenAsync(playerId);
             var newStars = await Stars.GetUnannouncedAsync(playerId);
             var losses = await Stars.GetUnseenLossesAsync(playerId);
-            var newBadges = await Badges.GetUnseenAsync(playerId);
+            var newBadges = await Badges.GetUnseenAsync(userId);
             if (unseen.Count == 0 && newStars.Count == 0 && losses.Count == 0 && newBadges.Count == 0)
                 return;
 
@@ -81,7 +84,7 @@
                     BackdropClick = true,
                 });
                 await badgeDialog.Result;
-                await Badges.MarkSeenAsync(playerId, newBadges);
+                await Badges.MarkSeenAsync(userId, newBadges);
             }
 
             if (losses.Count > 0)

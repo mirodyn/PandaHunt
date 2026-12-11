@@ -15,7 +15,7 @@
     <DialogContent>
         @if (Player.IsTeam)
         {
-            <p class="ph-player-members">Tým: @string.Join(", ", Player.Members!)</p>
+            <p class="ph-player-members">Tým: @string.Join(", ", Player.Members!.Select(m => m.Name))</p>
         }
         <div class="ph-player-summary">
             <PointsBadge Value="Player.Total" Class="ph-display ph-player-total" />

@@ -1,8 +1,9 @@
 namespace PandaHunt.Data;
 
 /// <summary>
-/// A badge shown next to a player's name (see Services/Badges.cs). Only the badges an admin gives by hand are stored
-/// (<see cref="BadgeKind.GoldenPanda"/>); the other kinds follow from the game and are worked out when needed.
+/// A badge shown next to a name (see Services/Badges.cs). Badges belong to a login (the profile), not to the player a team
+/// shares. Only the badges that are given or found are stored (golden panda, old school, the Hall of Fame ones); the others
+/// (admin, number one) follow from the game and are worked out when needed.
 /// </summary>
 public enum BadgeKind
 {
@@ -31,12 +32,12 @@ public enum BadgeKind
     OldSchool,
 }
 
-/// <summary>A badge an admin gave to a player. A team shares a player, so it shares the badge.</summary>
-public class PlayerBadge
+/// <summary>A badge a login owns. Teammates share a player but not their badges.</summary>
+public class UserBadge
 {
-    public required string PlayerId { get; set; }
+    public required string UserId { get; set; }
 
-    public Player? Player { get; set; }
+    public ApplicationUser? User { get; set; }
 
     public BadgeKind Kind { get; set; }
 
@@ -47,11 +48,11 @@ public class PlayerBadge
 }
 
 /// <summary>A badge the player has switched off in their profile: owned, but not shown next to their name.</summary>
-public class HiddenBadge
+public class HiddenUserBadge
 {
-    public required string PlayerId { get; set; }
+    public required string UserId { get; set; }
 
-    public Player? Player { get; set; }
+    public ApplicationUser? User { get; set; }
 
     public BadgeKind Kind { get; set; }
 }

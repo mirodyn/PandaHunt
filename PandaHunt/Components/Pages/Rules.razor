@@ -1,11 +1,11 @@
 @page "/pravidla"
 @attribute [Authorize]
+@inject IDialogService Dialogs
 
 <PageTitle>Pravidla · PandaHunt IV</PageTitle>
 
-@* The text of each block lives in Components/Rules (the task-type texts in TaskRules.razor, which task pages
-   show too), so edit it there, not here. Example images are look-alike tiles (ExampleTaskTile, ExampleBonusTile);
-   a real picture goes into wwwroot/img/rules/ and onto a <RuleImage Src="..."> slot. *@
+@* The text of each block lives in Components/Rules (the task-type texts in TaskRules.razor, which task pages show too),
+   so edit it there, not here. The rules of the task types are not on this page: the cards open them in a popup. *@
 <PageShell Title="Pravidla" Wide="true" BackHref="/" BackText="Zpět" BackToPrevious="true">
 
     <RulesIntro />
@@ -22,29 +22,25 @@
     </RuleSection>
 
     <RuleSection Title="Typy úkolů" Id="typy-ukolu" Icon="@Icons.Material.Filled.Category" IconTitle="Typy úkolů">
-        <p>
-            Každý z úkolů spadá do jedné ze čtyř kategorií. Liší se způsobem řešení i tím, jak se rozdělují hvězdy.
-        </p>
+        <p>Úkoly jsou čtyř typů. Klepni na typ a uvidíš jeho pravidla.</p>
         <ul class="ph-type-cards">
             @foreach (var key in TaskRules.Types)
             {
                 var type = TaskTypes.Get(key);
                 <li>
-                    <a class="ph-type-card" href="/pravidla#typ-@key">
+                    <button type="button" class="ph-type-card" @onclick="() => ShowAsync(key)">
                         <MudIcon Icon="@type.Icon" Class="ph-type-card-icon" />
                         <span class="ph-display ph-type-card-name">@type.Label</span>
                         <span class="ph-type-card-text">@TaskRules.Summary(key)</span>
-                    </a>
+                    </button>
                 </li>
             }
         </ul>
     </RuleSection>
-
-    @foreach (var key in TaskRules.Types)
-    {
-        var type = TaskTypes.Get(key);
-        <RuleSection Title="@type.Label" Id="@("typ-" + key)" Icon="@type.Icon" IconTitle="@type.Label">
-            <TaskRules TypeKey="@key" />
-        </RuleSection>
-    }
 </PageShell>
+
+@code {
+    private Task ShowAsync(string key) => Dialogs.ShowAsync<TaskRulesDialog>("Pravidla",
+        new DialogParameters<TaskRulesDialog> { { d => d.TypeKey, key } },
+        new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true, BackdropClick = true });
+}

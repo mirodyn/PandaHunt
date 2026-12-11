@@ -25,9 +25,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
     public DbSet<PuzzleProgress> PuzzleProgress => Set<PuzzleProgress>();
 
-    public DbSet<PlayerBadge> PlayerBadges => Set<PlayerBadge>();
+    public DbSet<UserBadge> UserBadges => Set<UserBadge>();
 
-    public DbSet<HiddenBadge> HiddenBadges => Set<HiddenBadge>();
+    public DbSet<HiddenUserBadge> HiddenUserBadges => Set<HiddenUserBadge>();
 
     public DbSet<BadgeWindow> BadgeWindows => Set<BadgeWindow>();
 
@@ -186,23 +186,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             announcement.Property(a => a.Text).HasMaxLength(Announcement.MaxTextLength);
         });
 
-        builder.Entity<PlayerBadge>(badge =>
+        builder.Entity<UserBadge>(badge =>
         {
-            badge.HasKey(b => new { b.PlayerId, b.Kind });
+            badge.HasKey(b => new { b.UserId, b.Kind });
             badge.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
-            badge.HasOne(b => b.Player)
+            badge.HasOne(b => b.User)
                 .WithMany()
-                .HasForeignKey(b => b.PlayerId)
+                .HasForeignKey(b => b.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<HiddenBadge>(badge =>
+        builder.Entity<HiddenUserBadge>(badge =>
         {
-            badge.HasKey(b => new { b.PlayerId, b.Kind });
+            badge.HasKey(b => new { b.UserId, b.Kind });
             badge.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
-            badge.HasOne(b => b.Player)
+            badge.HasOne(b => b.User)
                 .WithMany()
-                .HasForeignKey(b => b.PlayerId)
+                .HasForeignKey(b => b.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

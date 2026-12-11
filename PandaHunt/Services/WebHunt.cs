@@ -216,6 +216,22 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
             : $"{total / 60}:{total % 60:00}";
     }
 
+    /// <summary>
+    /// The running clock of a task, deliberately vague so nobody feels they have to race: "Méně než hodina", "Méně než den",
+    /// then whole days ("Asi 3 dny"). Has to match <c>roughElapsed</c> in wwwroot/js/web-hunt.js, which keeps it ticking.
+    /// The exact time is only shown once the task is finished.
+    /// </summary>
+    public static string FormatRoughElapsed(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.FromHours(1))
+            return "Méně než hodina";
+        if (elapsed < TimeSpan.FromDays(1))
+            return "Méně než den";
+
+        var days = (int)elapsed.TotalDays;
+        return $"Asi {days} {CzechText.Plural(days, "den", "dny", "dní")}";
+    }
+
     private static async Task<WebHuntProgress> GetOrCreateAsync(AppDbContext db, int taskId, string playerId, CancellationToken cancellationToken)
     {
         var row = await db.WebHuntProgress.FirstOrDefaultAsync(p => p.TaskId == taskId && p.PlayerId == playerId, cancellationToken);

@@ -30,7 +30,7 @@
                     }
                     else
                     {
-                        <span class="ph-display ph-wh-clock-time" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatDuration(TimeSpan.FromMilliseconds(ElapsedMs))</span>
+                        <span class="ph-display ph-wh-clock-time ph-wh-clock-rough" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatRoughElapsed(TimeSpan.FromMilliseconds(ElapsedMs))</span>
                     }
                 </span>
             }

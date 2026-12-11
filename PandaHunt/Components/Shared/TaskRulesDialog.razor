@@ -1,0 +1,24 @@
+@* The rules of one task type in a popup (opened from the type cards on /pravidla). *@
+
+<MudDialog Class="ph-wh-rules-dialog">
+    <TitleContent>
+        <div class="ph-display ph-wh-rules-title">
+            <MudIcon Icon="@TaskTypes.Get(TypeKey).Icon" />
+            @TaskTypes.Get(TypeKey).Label
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <TaskRules TypeKey="@TypeKey" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="() => Dialog.Close()">Rozumím</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string TypeKey { get; set; } = "";
+}

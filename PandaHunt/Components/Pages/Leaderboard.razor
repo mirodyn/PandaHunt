@@ -5,7 +5,6 @@
 @inject Badges Badges
 @inject Scoreboard Scoreboard
 @inject Teams Teams
-@inject GameSchedule Schedule
 @inject GameSettingsStore Settings
 @inject IDialogService Dialogs
 
@@ -13,19 +12,6 @@
 
 @* A bit wider than the usual card: five columns. *@
 <PageShell Title="Žebříček" CardClass="ph-card-medium">
-    <p>@Note</p>
-    @if (standings is { Count: > 0 })
-    {
-        <p class="ph-rank-hint">Klikni na lovce a uvidíš, za co má body.</p>
-        <p class="ph-rank-hint">
-            Pořadí určuje celkový součet: body plus hvězdy
-            (<span class="ph-rank-legend"><StarIcon Color="StarColor.Gold" /> 3</span>,
-            <span class="ph-rank-legend"><StarIcon Color="StarColor.Silver" /> 2</span>,
-            <span class="ph-rank-legend"><StarIcon Color="StarColor.Bronze" /> 1</span>).
-            Hvězdu ale může přebrat jiný lovec.
-        </p>
-    }
-
     @if (standings is null)
     {
         <p class="ph-rank-empty">Načítám…</p>
@@ -53,20 +39,30 @@
                     <tr class="@RowClass(row, isMe)" aria-current="@(isMe ? "true" : null)" @onclick="() => ShowPlayerAsync(row, isMe)">
                         <td class="ph-display ph-rank-place">@row.Rank.</td>
                         <td class="ph-rank-name">
+                            @if (row.IsTeam)
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.Groups" Title="Tým" Class="ph-rank-team-icon" />
+                            }
                             <button type="button" class="ph-rank-player" @onclick="() => ShowPlayerAsync(row, isMe)" @onclick:stopPropagation="true">@row.PlayerName</button>
-                            <BadgeList Kinds="BadgesOf(row.PlayerId)" />
+                            @* A single player wears their own badges; a team row wears "number one" if the team leads (members have theirs below). *@
+                            <BadgeList Kinds="@(row.IsTeam ? (badges.TeamLeads(row.PlayerId) ? [BadgeKind.NumberOne] : null) : badges.Of(row.Members![0].UserId))" />
                             @if (isMe)
                             {
                                 <span class="ph-pill ph-pill-small ph-rank-me">ty</span>
                             }
                             @if (row.IsTeam)
                             {
-                                <span class="ph-rank-team">tým · @string.Join(", ", row.Members!)</span>
+                                <span class="ph-rank-team">
+                                    @foreach (var member in row.Members!)
+                                    {
+                                        <span class="ph-rank-member">@member.Name<BadgeList Kinds="badges.Of(member.UserId)" /></span>
+                                    }
+                                </span>
                             }
                         </td>
                         <td class="ph-display ph-rank-points"><PointsBadge Value="row.Points" /></td>
                         <td class="ph-rank-stars"><StarTally Counts="row.Stars" ShowZero="true" /></td>
-                        <td class="ph-display ph-rank-total">(<PointsBadge Value="row.Total" />)</td>
+                        <td class="ph-display ph-rank-total"><PointsBadge Value="row.Total" /></td>
                     </tr>
                 }
             </tbody>
@@ -79,15 +75,8 @@
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private IReadOnlyList<Standing>? standings;
-    private IReadOnlyDictionary<string, IReadOnlyList<BadgeKind>> badges = new Dictionary<string, IReadOnlyList<BadgeKind>>();
+    private BadgeBoard badges = new(new Dictionary<string, IReadOnlyList<BadgeKind>>(), new HashSet<string>());
     private string? currentUserId;
-
-    private string Note => Schedule switch
-    {
-        { IsHuntOver: true } => "Lov skončil. Tohle je konečné pořadí.",
-        { IsHuntOpen: true } => "Body se počítají průběžně, žebříček se aktualizuje sám.",
-        _ => "Body se začnou sbírat, až začne lov.",
-    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -97,8 +86,6 @@
         standings = await Scoreboard.GetStandingsAsync();
         badges = await Badges.GetAllAsync(standings);
     }
-
-    private IReadOnlyList<BadgeKind>? BadgesOf(string playerId) => badges.GetValueOrDefault(playerId);
 
     // Anyone can open anyone's point log.
     private async Task ShowPlayerAsync(Standing row, bool isMe)

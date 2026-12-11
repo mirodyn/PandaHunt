@@ -8,14 +8,17 @@
         holder?.querySelector("input")?.focus({ preventScroll: true });
     };
 
-    // Elapsed-time display: <span data-elapsed-ms="1234"> shows 0:01 and keeps counting in the browser, from the
-    // server's figure at the time of rendering (so a wrong clock in the player's device doesn't matter).
+    // Elapsed-time display: <span data-elapsed-ms="1234"> shows a vague "Méně než hodina" / "Méně než den" / "Asi 3 dny"
+    // (no race feeling) and keeps going in the browser, from the server's figure at the time of rendering
+    // (so a wrong clock in the player's device doesn't matter). Same wording as WebHunt.FormatRoughElapsed.
     const started = new WeakMap(); // element -> { base: ms the server said, t0: performance.now() then }
 
+    const HOUR = 3600e3, DAY = 24 * HOUR;
     const format = ms => {
-        const total = Math.max(0, Math.floor(ms / 1000));
-        const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
-        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+        if (ms < HOUR) return "Méně než hodina";
+        if (ms < DAY) return "Méně než den";
+        const days = Math.floor(ms / DAY);
+        return `Asi ${days} ${days === 1 ? "den" : days <= 4 ? "dny" : "dní"}`;
     };
 
     setInterval(() => {
@@ -29,5 +32,5 @@
             const text = format(base + performance.now() - entry.t0);
             if (el.textContent !== text) el.textContent = text;
         }
-    }, 500);
+    }, 30000); // the wording only changes now and then, no need to tick every second
 })();

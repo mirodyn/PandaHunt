@@ -174,7 +174,7 @@
     line-height: 1;
 }
 
-/* Overview of the task types: one card per type, linking to its section. */
+/* Overview of the task types: one card per type, opening its rules in a popup. */
 .ph-type-cards {
     list-style: none;
     margin: 1rem 0 0;
@@ -197,6 +197,10 @@
     border: 3px solid #000;
     color: inherit;
     text-decoration: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 

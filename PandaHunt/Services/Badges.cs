@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PandaHunt.Account;
 using PandaHunt.Data;
 
 namespace PandaHunt.Services;
@@ -11,14 +12,32 @@ public sealed record BadgeInfo(BadgeKind Kind, string Title, string Description)
 /// Six kinds:
 ///   - <see cref="BadgeKind.Admin"/>: follows the admin role,
 ///   - <see cref="AdminGiven"/> (golden panda, old school): given and taken back by an admin (stored in PlayerBadges),
-///   - <see cref="BadgeKind.NumberOne"/>: whoever leads the leaderboard right now (ties share it; nobody before the first point),
+///   - <see cref="BadgeKind.NumberOne"/>: whoever leads the leaderboard right now (ties share it; nobody before the first point).
+///     A single player wears it like any badge; when a TEAM leads, the badge belongs to the team row (and its members' chat
+///     messages), outside the limit and the profile switches,
 ///   - <see cref="Collectable"/> (sprout, magnifier, key): found in the Hall of Fame (Services/HallFrames.cs), stored in PlayerBadges.
+/// Badges belong to a login (the profile), not to the player a team shares: teammates collect, show and switch their own.
 /// A player can switch any badge they own off in the profile (<see cref="SetVisibleAsync"/>): it is then not shown next to their name.
 /// To add a badge: a value in <see cref="BadgeKind"/>, a line in <see cref="Infos"/>, a picture in Components/Shared/BadgeIcon.razor
 /// and, if it follows from the game, a rule in <see cref="GetAllAsync"/>.
 /// </summary>
-/// <summary>A badge a player owns and whether they show it.</summary>
+/// <summary>A badge a login owns and whether it shows it.</summary>
 public sealed record OwnedBadge(BadgeKind Kind, bool Visible);
+
+/// <summary>The badges for display: those of each login, and which teams lead the leaderboard.</summary>
+public sealed class BadgeBoard(
+    IReadOnlyDictionary<string, IReadOnlyList<BadgeKind>> byUser, IReadOnlySet<string> leadingTeams)
+{
+    /// <summary>The badges the login shows next to its name (at most <see cref="Badges.MaxActive"/>).</summary>
+    public IReadOnlyList<BadgeKind>? Of(string userId) => byUser.GetValueOrDefault(userId);
+
+    /// <summary>A team (player id) that leads the leaderboard: its row wears the "number one" badge.</summary>
+    public bool TeamLeads(string playerId) => leadingTeams.Contains(playerId);
+
+    /// <summary>A login's badges plus the "number one" of its team when the team leads (for the message board).</summary>
+    public IReadOnlyList<BadgeKind>? OfMember(string userId, string playerId) =>
+        TeamLeads(playerId) ? [BadgeKind.NumberOne, .. Of(userId) ?? []] : Of(userId);
+}
 
 public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard scoreboard, TimeProvider time)
 {
@@ -50,88 +69,98 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
         Infos.Select(i => i.Kind).Where(kinds.Contains).ToList();
 
     /// <summary>
-    /// The badges of everybody who has any, by player id. Pass the standings if the page has them already,
+    /// The badges of everybody, for the leaderboard and the message board. Pass the standings if the page has them already,
     /// otherwise they are read here (for the "number one" badge).
     /// </summary>
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<BadgeKind>>> GetAllAsync(
-        IReadOnlyList<Standing>? standings = null, CancellationToken cancellationToken = default)
+    public async Task<BadgeBoard> GetAllAsync(IReadOnlyList<Standing>? standings = null, CancellationToken cancellationToken = default)
     {
-        var (found, hidden) = await LoadAsync(standings, cancellationToken);
-        return found
+        var (found, hidden, leadingTeams) = await LoadAsync(standings, cancellationToken);
+        var byUser = found
             .Select(p => (p.Key, Kinds: ActiveOf(p.Value, k => hidden.Contains((p.Key, k)))))
             .Where(p => p.Kinds.Count > 0)
             .ToDictionary(p => p.Key, p => p.Kinds);
+        return new BadgeBoard(byUser, leadingTeams);
     }
 
-    /// <summary>Everything the player owns, shown or not (for the profile).</summary>
-    public async Task<IReadOnlyList<OwnedBadge>> GetOwnedAsync(string playerId, CancellationToken cancellationToken = default)
+    /// <summary>Everything the login owns, shown or not (for the profile).</summary>
+    public async Task<IReadOnlyList<OwnedBadge>> GetOwnedAsync(string userId, CancellationToken cancellationToken = default)
     {
-        var (found, hidden) = await LoadAsync(null, cancellationToken);
-        if (!found.TryGetValue(playerId, out var kinds))
+        var (found, hidden, _) = await LoadAsync(null, cancellationToken);
+        if (!found.TryGetValue(userId, out var kinds))
             return [];
 
-        var active = ActiveOf(kinds, k => hidden.Contains((playerId, k)));
+        var active = ActiveOf(kinds, k => hidden.Contains((userId, k)));
         return Sorted(kinds).Select(k => new OwnedBadge(k, active.Contains(k))).ToList();
     }
 
     /// <summary>
     /// The badges that are shown: the ones that aren't switched off, at most <see cref="MaxActive"/> (the most special first;
-    /// the limit only bites for players who had more switched on before it existed).
+    /// the limit only bites for logins that had more switched on before it existed).
     /// </summary>
     private static IReadOnlyList<BadgeKind> ActiveOf(IEnumerable<BadgeKind> owned, Func<BadgeKind, bool> isHidden) =>
         Sorted(owned.Where(k => !isHidden(k))).Take(MaxActive).ToList();
 
-    private async Task<(Dictionary<string, HashSet<BadgeKind>> Found, HashSet<(string PlayerId, BadgeKind Kind)> Hidden)> LoadAsync(
+    private async Task<(Dictionary<string, HashSet<BadgeKind>> Found, HashSet<(string UserId, BadgeKind Kind)> Hidden, HashSet<string> LeadingTeams)> LoadAsync(
         IReadOnlyList<Standing>? standings, CancellationToken cancellationToken)
     {
         var found = new Dictionary<string, HashSet<BadgeKind>>();
         HashSet<(string, BadgeKind)> hidden;
 
-        void Add(string playerId, BadgeKind kind)
+        void Add(string userId, BadgeKind kind)
         {
-            if (!found.TryGetValue(playerId, out var set))
-                found[playerId] = set = [];
+            if (!found.TryGetValue(userId, out var set))
+                found[userId] = set = [];
             set.Add(kind);
         }
 
         await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
         {
-            foreach (var playerId in await Scoreboard.AdminPlayerIds(db).ToListAsync(cancellationToken))
-                Add(playerId, BadgeKind.Admin);
+            var adminUserIds = db.UserRoles
+                .Where(ur => db.Roles.Any(r => r.Id == ur.RoleId && r.Name == AppRoles.Admin))
+                .Select(ur => ur.UserId);
+            foreach (var userId in await adminUserIds.ToListAsync(cancellationToken))
+                Add(userId, BadgeKind.Admin);
 
-            foreach (var badge in await db.PlayerBadges.AsNoTracking().ToListAsync(cancellationToken))
-                Add(badge.PlayerId, badge.Kind);
+            foreach (var badge in await db.UserBadges.AsNoTracking().ToListAsync(cancellationToken))
+                Add(badge.UserId, badge.Kind);
 
-            hidden = (await db.HiddenBadges.AsNoTracking().ToListAsync(cancellationToken))
-                .Select(h => (h.PlayerId, h.Kind)).ToHashSet();
+            hidden = (await db.HiddenUserBadges.AsNoTracking().ToListAsync(cancellationToken))
+                .Select(h => (h.UserId, h.Kind)).ToHashSet();
         }
 
+        // A single leader wears "number one" like a badge of their own; a leading team's row wears it (not its members).
+        var leadingTeams = new HashSet<string>();
         standings ??= await scoreboard.GetStandingsAsync(cancellationToken);
         foreach (var leader in standings.Where(s => s.Rank == 1 && s.Total > 0))
-            Add(leader.PlayerId, BadgeKind.NumberOne);
+        {
+            if (leader.IsTeam)
+                leadingTeams.Add(leader.PlayerId);
+            else if (leader.Members?.FirstOrDefault() is { } only)
+                Add(only.UserId, BadgeKind.NumberOne);
+        }
 
-        return (found, hidden);
+        return (found, hidden, leadingTeams);
     }
 
     /// <summary>
-    /// Gives a Hall of Fame badge. False when the player already has it. A team shares a player, so it shares the badge.
+    /// Gives a Hall of Fame badge. False when the login already has it. Teammates don't share it.
     /// </summary>
-    public async Task<bool> GrantCollectableAsync(string playerId, BadgeKind kind, CancellationToken cancellationToken = default)
+    public async Task<bool> GrantCollectableAsync(string userId, BadgeKind kind, CancellationToken cancellationToken = default)
     {
         if (!Collectable.Contains(kind))
             throw new ArgumentException("This badge can't be found in the Hall of Fame.", nameof(kind));
 
         // A new badge never pushes out one that is shown: with the limit reached it starts switched off (it is in the profile).
-        var full = (await GetOwnedAsync(playerId, cancellationToken)).Count(b => b.Visible) >= MaxActive;
+        var full = (await GetOwnedAsync(userId, cancellationToken)).Count(b => b.Visible) >= MaxActive;
 
         await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
         {
-            if (await db.PlayerBadges.AnyAsync(b => b.PlayerId == playerId && b.Kind == kind, cancellationToken))
+            if (await db.UserBadges.AnyAsync(b => b.UserId == userId && b.Kind == kind, cancellationToken))
                 return false;
 
-            db.PlayerBadges.Add(new PlayerBadge { PlayerId = playerId, Kind = kind, GrantedAtUtc = time.GetUtcNow().UtcDateTime, Seen = false });
-            if (full && !await db.HiddenBadges.AnyAsync(h => h.PlayerId == playerId && h.Kind == kind, cancellationToken))
-                db.HiddenBadges.Add(new HiddenBadge { PlayerId = playerId, Kind = kind });
+            db.UserBadges.Add(new UserBadge { UserId = userId, Kind = kind, GrantedAtUtc = time.GetUtcNow().UtcDateTime, Seen = false });
+            if (full && !await db.HiddenUserBadges.AnyAsync(h => h.UserId == userId && h.Kind == kind, cancellationToken))
+                db.HiddenUserBadges.Add(new HiddenUserBadge { UserId = userId, Kind = kind });
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
@@ -146,34 +175,34 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
         return true;
     }
 
-    /// <summary>The stored badges the player hasn't been shown the popup for yet, oldest first.</summary>
-    public async Task<IReadOnlyList<BadgeKind>> GetUnseenAsync(string playerId, CancellationToken cancellationToken = default)
+    /// <summary>The stored badges the login hasn't been shown the popup for yet, oldest first.</summary>
+    public async Task<IReadOnlyList<BadgeKind>> GetUnseenAsync(string userId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
-        return await db.PlayerBadges.AsNoTracking()
-            .Where(b => b.PlayerId == playerId && !b.Seen)
+        return await db.UserBadges.AsNoTracking()
+            .Where(b => b.UserId == userId && !b.Seen)
             .OrderBy(b => b.GrantedAtUtc)
             .Select(b => b.Kind)
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>The player closed the popup. (Doesn't raise the scoreboard's change event: nothing visible changed.)</summary>
-    public async Task MarkSeenAsync(string playerId, IEnumerable<BadgeKind> kinds, CancellationToken cancellationToken = default)
+    /// <summary>The login closed the popup. (Doesn't raise the scoreboard's change event: nothing visible changed.)</summary>
+    public async Task MarkSeenAsync(string userId, IEnumerable<BadgeKind> kinds, CancellationToken cancellationToken = default)
     {
         var list = kinds.ToList();
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
-        await db.PlayerBadges
-            .Where(b => b.PlayerId == playerId && list.Contains(b.Kind))
+        await db.UserBadges
+            .Where(b => b.UserId == userId && list.Contains(b.Kind))
             .ExecuteUpdateAsync(set => set.SetProperty(b => b.Seen, true), cancellationToken);
     }
 
     /// <summary>
-    /// The player shows or hides one of their badges (next to their name, in the leaderboard and on the board).
+    /// The login shows or hides one of its badges (next to its name, in the leaderboard and on the board).
     /// False when it can't be switched on because <see cref="MaxActive"/> badges are shown already.
     /// </summary>
-    public async Task<bool> SetVisibleAsync(string playerId, BadgeKind kind, bool visible, CancellationToken cancellationToken = default)
+    public async Task<bool> SetVisibleAsync(string userId, BadgeKind kind, bool visible, CancellationToken cancellationToken = default)
     {
-        var owned = await GetOwnedAsync(playerId, cancellationToken);
+        var owned = await GetOwnedAsync(userId, cancellationToken);
         if (owned.All(b => b.Kind != kind))
             return false;
 
@@ -183,17 +212,17 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
 
         await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
         {
-            var rows = await db.HiddenBadges.Where(h => h.PlayerId == playerId).ToListAsync(cancellationToken);
+            var rows = await db.HiddenUserBadges.Where(h => h.UserId == userId).ToListAsync(cancellationToken);
 
             // Make the limit permanent for badges that were left over the limit, so they don't pop up when another one is switched off.
             foreach (var extra in owned.Where(b => !b.Visible && rows.All(r => r.Kind != b.Kind)))
-                db.HiddenBadges.Add(new HiddenBadge { PlayerId = playerId, Kind = extra.Kind });
+                db.HiddenUserBadges.Add(new HiddenUserBadge { UserId = userId, Kind = extra.Kind });
 
             var row = rows.FirstOrDefault(h => h.Kind == kind);
             if (visible && row is not null)
-                db.HiddenBadges.Remove(row);
-            else if (!visible && row is null && db.ChangeTracker.Entries<HiddenBadge>().All(e => e.Entity.Kind != kind))
-                db.HiddenBadges.Add(new HiddenBadge { PlayerId = playerId, Kind = kind });
+                db.HiddenUserBadges.Remove(row);
+            else if (!visible && row is null && db.ChangeTracker.Entries<HiddenUserBadge>().All(e => e.Entity.Kind != kind))
+                db.HiddenUserBadges.Add(new HiddenUserBadge { UserId = userId, Kind = kind });
 
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -203,24 +232,24 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
     }
 
     /// <summary>Gives or takes back a badge that is given by hand. The other kinds can't be set.</summary>
-    public async Task SetAsync(string playerId, BadgeKind kind, bool on, CancellationToken cancellationToken = default)
+    public async Task SetAsync(string userId, BadgeKind kind, bool on, CancellationToken cancellationToken = default)
     {
         if (!AdminGiven.Contains(kind))
             throw new ArgumentException("This badge can't be given by hand.", nameof(kind));
 
-        var full = on && (await GetOwnedAsync(playerId, cancellationToken)).Count(b => b.Visible) >= MaxActive;
+        var full = on && (await GetOwnedAsync(userId, cancellationToken)).Count(b => b.Visible) >= MaxActive;
 
         await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
         {
-            var row = await db.PlayerBadges.FirstOrDefaultAsync(b => b.PlayerId == playerId && b.Kind == kind, cancellationToken);
+            var row = await db.UserBadges.FirstOrDefaultAsync(b => b.UserId == userId && b.Kind == kind, cancellationToken);
             if (on && row is null)
             {
-                db.PlayerBadges.Add(new PlayerBadge { PlayerId = playerId, Kind = kind, GrantedAtUtc = time.GetUtcNow().UtcDateTime });
-                if (full && !await db.HiddenBadges.AnyAsync(h => h.PlayerId == playerId && h.Kind == kind, cancellationToken))
-                    db.HiddenBadges.Add(new HiddenBadge { PlayerId = playerId, Kind = kind }); // never pushes out a shown badge
+                db.UserBadges.Add(new UserBadge { UserId = userId, Kind = kind, GrantedAtUtc = time.GetUtcNow().UtcDateTime });
+                if (full && !await db.HiddenUserBadges.AnyAsync(h => h.UserId == userId && h.Kind == kind, cancellationToken))
+                    db.HiddenUserBadges.Add(new HiddenUserBadge { UserId = userId, Kind = kind }); // never pushes out a shown badge
             }
             else if (!on && row is not null)
-                db.PlayerBadges.Remove(row);
+                db.UserBadges.Remove(row);
             else
                 return;
 

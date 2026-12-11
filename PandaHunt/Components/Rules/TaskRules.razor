@@ -10,102 +10,88 @@
 @switch (TypeKey)
 {
     case "web":
-        <p class="ph-rule-lead">Odehrává se pouze online. Pro jeho řešení nemusíš opustit teplo domova.</p>
+        <p class="ph-rule-lead">Jen online, z domova.</p>
         <ul class="ph-facts">
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.PhoneIphone" Class="ph-fact-icon" />
-                <div>Telefon bude stačit, ale počítač může být docela výhoda.</div>
+                <div>Telefon stačí, počítač pomůže.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Download" Class="ph-fact-icon" />
-                <div>Nikdy nebude nutné nic instalovat do telefonu ani počítače. Může být potřeba něco stáhnout (z této stránky) nebo použít nějaký online nástroj.</div>
+                <div>Nic se neinstaluje. Může být potřeba něco stáhnout z této stránky nebo použít online nástroj.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Psychology" Class="ph-fact-icon" />
-                <div>Úkoly jsou záměrně složité. Google ani AI používat není zakázáno, ale AI ti asi moc nepomůže.</div>
+                <div>Úkoly jsou záměrně těžké. Google je očekávaný, AI můžeš použít taky.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.SpeakerNotesOff" Class="ph-fact-icon" />
-                <div>Nebudou k dispozici žádné nápovědy.</div>
+                <div>Žádné nápovědy.</div>
             </li>
         </ul>
-        <h3 class="ph-display ph-rule-minor">Fáze a body</h3>
-        <p>Úkol je vždy rozdělený do tří fází a za každou dostaneš body:</p>
+        <p>Tři fáze, za které dostaneš body:</p>
         <RulePhases />
-        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
-        <p>Pro udělení hvězdy je potřeba splnit všechny tři fáze. Pak rozhoduje <strong>nejkratší doba řešení</strong> (počítáno od prvního spuštění úkolu).</p>
+        <p><strong>Hvězda:</strong> musíš splnit všechny tři fáze. Rozhoduje <strong>nejkratší doba řešení</strong> od prvního spuštění.</p>
         break;
 
     case "venku":
-        <p class="ph-rule-lead">Odehrává se venku, vždy jen na veřejně přístupných místech.</p>
+        <p class="ph-rule-lead">Venku, vždy na veřejně přístupných místech.</p>
         <ul class="ph-facts">
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.PinDrop" Class="ph-fact-icon" />
-                <div>Pro zahájení bude nejprve potřeba přijít na konkrétní lokalitu. Stránka se u toho zeptá na tvoji polohu.</div>
+                <div>Začínáš na konkrétním místě, stránka se zeptá na tvoji polohu.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.QrCode2" Class="ph-fact-icon" />
-                <div>Budeš hledat QR kódy nebo odpovědi na otázky související s lokalitou.</div>
-            </li>
-            <li class="ph-fact">
-                <MudIcon Icon="@Icons.Material.Filled.Map" Class="ph-fact-icon" />
-                <div>Každý úkol má vytyčenou herní oblast.</div>
+                <div>Hledáš QR kódy nebo odpovědi na otázky z okolí, v herní oblasti úkolu.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Timelapse" Class="ph-fact-icon" />
-                <div>Před spuštěním uvidíš odhad časové náročnosti, případně vzdáleností, které bude nutné překonat.</div>
+                <div>Před startem uvidíš odhad času a vzdáleností.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.SpeakerNotesOff" Class="ph-fact-icon" />
-                <div>Nebudou k dispozici žádné nápovědy.</div>
+                <div>Žádné nápovědy.</div>
             </li>
         </ul>
-        <h3 class="ph-display ph-rule-minor">Fáze a body</h3>
-        <p>Úkol je vždy rozdělený do tří fází a za každou dostaneš body:</p>
+        <p>Tři fáze, za které dostaneš body:</p>
         <RulePhases />
-        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
-        <p>Pro udělení hvězdy je potřeba splnit všechny tři fáze. Pak rozhoduje <strong>nejkratší doba řešení</strong> (počítáno od prvního spuštění úkolu).</p>
+        <p><strong>Hvězda:</strong> musíš splnit všechny tři fáze. Rozhoduje <strong>nejkratší doba řešení</strong> od prvního spuštění.</p>
         break;
 
     case "hadanka":
-        <p class="ph-rule-lead">Odehrává se pouze na této stránce. Bude potřeba zapojit mozek.</p>
+        <p class="ph-rule-lead">Jen na této stránce, bude potřeba zapojit mozek.</p>
         <ul class="ph-facts">
             <li class="ph-fact">
-                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="ph-fact-icon" />
-                <div>Internet ani AI ti příliš nepomůžou.</div>
-            </li>
-            <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="ph-fact-icon" />
-                <div>Vždy existuje pouze jedno správné řešení.</div>
+                <div>Správné řešení je vždy jen jedno.</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Lightbulb" Class="ph-fact-icon" />
-                <div>K dispozici jsou <strong>tři nápovědy</strong>. Každá ale bude stát určitý počet bodů z tvého potenciálního zisku.</div>
+                <div><strong>Tři nápovědy</strong>, každá ale stojí část bodů, které můžeš získat.</div>
             </li>
         </ul>
-        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
-        <p>Hvězdy se udělují pouze těm, kdo hádanku vyřešili. O pořadí rozhodují postupně tato kritéria:</p>
+        <p><strong>Hvězda:</strong> jen pro ty, kdo hádanku vyřešili. Pořadí určuje postupně:</p>
         <ol class="ph-rank">
-            <li>nejméně využitých nápověd,</li>
-            <li>nejméně pokusů,</li>
-            <li>nejkratší čas (počítáno od prvního spuštění úkolu).</li>
+            <li>nejméně nápověd</li>
+            <li>nejméně pokusů</li>
+            <li>nejkratší čas od prvního spuštění</li>
         </ol>
         break;
 
     case "minihra":
-        <p class="ph-rule-lead">Každá minihra má vlastní pravidla, najdeš je přímo u ní.</p>
+        <p class="ph-rule-lead">Každá minihra má vlastní pravidla přímo u sebe.</p>
         <ul class="ph-facts">
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Scoreboard" Class="ph-fact-icon" />
-                <div>Hraním získáváš skóre a podle něj se přidělují body (nejvýš 10).</div>
+                <div>Podle skóre se přidělují body (nejvýš <PointsBadge Value="10" />).</div>
             </li>
             <li class="ph-fact">
                 <MudIcon Icon="@Icons.Material.Filled.Replay" Class="ph-fact-icon" />
-                <div>Můžeš hrát opakovaně, i když už máš 10 bodů.</div>
+                <div>Hrát můžeš opakovaně, i když už máš <PointsBadge Value="10" />.</div>
             </li>
         </ul>
-        <h3 class="ph-display ph-rule-minor">Hvězdy</h3>
-        <p>O hvězdách rozhoduje <strong>nejvyšší dosažené skóre</strong>.</p>
+        <p><strong>Hvězda:</strong> rozhoduje <strong>nejvyšší dosažené skóre</strong>.</p>
         break;
 }
 </div>
