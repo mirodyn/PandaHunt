@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject GameSchedule Schedule
 @inject GameSettingsStore Settings
+@inject BonusEvents Events
 @inject Announcements Pinned
 
 <PageTitle>PandaHunt IV</PageTitle>
@@ -18,7 +19,13 @@
         @* The black "Lov" button is the main one: on its own row, as wide as both columns below it. *@
         @if (CanHunt)
         {
-            <MudButton Href="/lov" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Class="ph-nav-main">Lov</MudButton>
+            <MudButton Href="/lov" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Class="ph-nav-main">
+                <span>Lov</span>
+                @if (bonusLive)
+                {
+                    <span class="ph-live-dot ph-nav-live" role="img" aria-label="Probíhá bonusová akce" title="Probíhá bonusová akce"></span>
+                }
+            </MudButton>
         }
         else
         {
@@ -63,6 +70,7 @@
     private Timer? scheduleTimer;
     private bool isAdmin;
     private bool uiHidden;
+    private bool bonusLive; // a bonus event is running right now: the "Lov" button gets the red blinking dot
     private AnnouncementView? announcement;
 
     // Open while the hunt runs and afterwards (to see the results); admins can always preview it.
@@ -80,15 +88,37 @@
     {
         Settings.Changed += OnSettingsChanged;
         Pinned.Changed += OnAnnouncementChanged;
+        Events.Changed += OnBonusChanged;
         announcement = await Pinned.GetAsync();
         isAdmin = (await AuthenticationState).User.IsInRole(AppRoles.Admin);
+        await RefreshBonusAsync();
     }
+
+    private async Task RefreshBonusAsync()
+    {
+        var current = BonusEvents.CurrentOf(await Events.GetAllAsync(), Schedule.Now);
+        bonusLive = current?.StateAt(Schedule.Now) == BonusEventState.Live;
+    }
+
+    // An event was added, edited or claimed.
+    private void OnBonusChanged() => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            await RefreshBonusAsync();
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit went away while reloading.
+        }
+    });
 
     protected override void OnAfterRender(bool firstRender)
     {
         // Re-check the schedule periodically so the "Lov" button unlocks at the set time without a page reload.
         if (firstRender)
-            scheduleTimer = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+            scheduleTimer = new Timer(_ => OnBonusChanged(), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15)); // also re-checks whether an event runs
     }
 
     // An admin changed the settings: update right away.
@@ -112,6 +142,7 @@
     {
         Settings.Changed -= OnSettingsChanged;
         Pinned.Changed -= OnAnnouncementChanged;
+        Events.Changed -= OnBonusChanged;
         scheduleTimer?.Dispose();
     }
 }

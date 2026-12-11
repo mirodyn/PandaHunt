@@ -1,66 +1,113 @@
-.ph-event-meta {
+/* A running event: the card starts with a black block (to its edges) that continues the black tile on /lov. */
+.ph-event-hero {
+    margin: -1.5rem -1.5rem 1.25rem;
+    padding: 1.25rem 1.5rem 1rem;
+    background: #000;
+    color: #fff;
+}
+
+.ph-event-hero-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.75rem;
-    margin-bottom: 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+    .ph-event-hero-row .ph-page-title {
+        margin: 0;
+    }
+
+.ph-event-hero-when {
+    margin: 0.5rem 0 0;
+    color: #cfcfcf;
     font-weight: 500;
+}
+
+/* When it runs / ended (an event that is not running). */
+.ph-event-when {
+    margin: 0 0 1rem;
+    color: #555;
+    font-weight: 500;
+}
+
+/* What the event gives: a large tile for the points and one for the badge (a single one takes the whole row). */
+.ph-event-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.ph-event-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.8rem 0.5rem;
+    border: 3px solid #000;
+    text-align: center;
+}
+
+.ph-event-tile-kicker {
+    color: #555;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.ph-event-tile ::deep .ph-event-tile-points {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.ph-event-tile-badge ::deep .ph-badges {
+    margin: 0;
+    font-size: 3.2rem;
+}
+
+.ph-event-tile-note {
+    font-size: 0.85rem;
+    font-weight: 700;
 }
 
 .ph-event-text p {
     margin: 0 0 0.75rem;
 }
 
-/* The badge of the reward: the picture and its name. */
-.ph-event-reward-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    font-weight: 700;
-}
-
-    .ph-event-reward-badge ::deep .ph-badges {
-        margin-left: 0;
-        font-size: 1.4rem;
-    }
-
-.ph-event-reward {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 500;
-}
-
-    .ph-event-reward ::deep .ph-pts {
-        font-size: 1.8rem;
-        line-height: 1;
-    }
-
 .ph-event-map {
     height: 15rem;
 }
 
-.ph-event-maplinks {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    margin-top: 0.35rem;
+/* Admins only: the players don't see the map of a secret place. */
+.ph-event-secret {
+    margin: 0.35rem 0 0;
     color: #555;
     font-size: 0.8rem;
 }
 
-    .ph-event-maplinks a {
-        margin-left: auto;
-        font-weight: 500;
+/* An event that hasn't started: plain, larger text instead of the claim button. */
+.ph-event-wait {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 1.25rem;
+    padding: 1.1rem 1rem;
+    background: #ececec;
+    color: #333;
+    text-align: center;
+}
+
+    .ph-event-wait ::deep .ph-event-wait-icon {
+        font-size: 2.2rem;
+        width: 2.2rem;
+        height: 2.2rem;
     }
 
-.ph-event-note {
-    margin: 0;
-    padding: 0.6rem 0.9rem;
-    border: 2px dashed #9e9e9e;
-    color: #555;
-    font-size: 0.9rem;
+.ph-event-wait-text {
+    font-size: 1.7rem;
+    line-height: 1.1;
 }
 
 /* ---------- Claiming ---------- */
@@ -116,13 +163,4 @@
 .ph-claim-done-title {
     font-size: 2.4rem;
     line-height: 1;
-}
-
-.ph-claim-done-when {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem;
-    color: #cfcfcf;
-    font-size: 0.85rem;
 }

@@ -43,6 +43,18 @@
         font-size: 1.15rem;
     }
 
+    /* The red blinking dot on "Lov" while a bonus event runs: at the far right, the text stays centred either way. */
+    .ph-nav ::deep .ph-nav-main {
+        position: relative;
+    }
+
+    .ph-nav ::deep .ph-nav-live {
+        position: absolute;
+        right: 1.1rem;
+        top: 50%;
+        margin: -0.4rem 0 0; /* half of the dot's height: centred vertically */
+    }
+
     .ph-nav ::deep .mud-button-root {
         min-width: 0;
         border-width: 3px;

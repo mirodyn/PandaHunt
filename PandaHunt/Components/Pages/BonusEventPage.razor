@@ -28,34 +28,57 @@ else
 {
     var state = ev.StateAt(Schedule.Now);
     <PageTitle>@ev.Name · PandaHunt IV</PageTitle>
-    <PageShell Title="@ev.Name" BackHref="/lov" BackText="Zpět na lov">
+    <PageShell Title="@ev.Name" BackHref="/lov" BackText="Zpět na lov" ShowHeading="@(state != BonusEventState.Live)">
+        @if (state == BonusEventState.Live)
+        {
+            @* Running: the black top of the card (title, red dot, end) continues the black tile on /lov. *@
+            <header class="ph-event-hero">
+                <div class="ph-event-hero-row">
+                    <h1 class="ph-display ph-page-title">@ev.Name</h1>
+                    <span class="ph-live-dot" role="img" aria-label="Probíhá" title="Probíhá"></span>
+                </div>
+                <p class="ph-event-hero-when">@WhenText(ev, state)</p>
+            </header>
+        }
+
         @if (AdminNote is { } note)
         {
             <p class="ph-banner">@note</p>
         }
 
-        <div class="ph-event-meta">
-            <span class="ph-pill @(state == BonusEventState.Live ? "on" : null)">@StateText(state)</span>
-            <span>@Schedule.FormatRange(ev.StartsAt, ev.EndsAt)</span>
+        @if (state != BonusEventState.Live)
+        {
+            <p class="ph-event-when">@WhenText(ev, state)</p>
+        }
+
+        @* What the event gives: a tile each for the points and the badge. *@
+        <div class="ph-event-tiles">
+            @if (ev.Points > 0)
+            {
+                <div class="ph-event-tile">
+                    <span class="ph-event-tile-kicker">Body</span>
+                    <PointsBadge Value="ev.Points" Signed="true" Class="ph-display ph-event-tile-points" />
+                </div>
+            }
+            @if (ev.Badge is { } badge)
+            {
+                <div class="ph-event-tile">
+                    <span class="ph-event-tile-kicker">Odznak</span>
+                    <span class="ph-event-tile-badge"><BadgeList Kinds="@([badge])" /></span>
+                    <span class="ph-event-tile-note">@Badges.Info(badge).Title</span>
+                </div>
+            }
         </div>
 
-        <div class="ph-event-text">
-            @foreach (var paragraph in ev.Paragraphs)
-            {
-                <p>@paragraph</p>
-            }
-            <p class="ph-event-reward">
-                Odměna:
-                @if (ev.Points > 0)
+        @if (ev.Paragraphs.Any())
+        {
+            <div class="ph-event-text">
+                @foreach (var paragraph in ev.Paragraphs)
                 {
-                    <PointsBadge Value="ev.Points" Signed="true" Class="ph-display" />
+                    <p>@paragraph</p>
                 }
-                @if (ev.Badge is { } badge)
-                {
-                    <span class="ph-event-reward-badge"><BadgeList Kinds="@([badge])" /> @Badges.Info(badge).Title</span>
-                }
-            </p>
-        </div>
+            </div>
+        }
 
         @if (ShowMap)
         {
@@ -65,83 +88,55 @@ else
                     <div class="ph-map-error">@mapError</div>
                 }
             </div>
-            <div class="ph-event-maplinks">
-                @if (!ev.ShowPlace)
-                {
-                    <span>Hráči mapu nevidí – místo je tajné.</span>
-                }
-                <a href="@NavigationLink(ev)" target="_blank" rel="noopener">Navigovat v Google Maps</a>
-            </div>
-        }
-        else
-        {
-            <p class="ph-event-note">Místo na mapě neukazujeme – to musíš najít.</p>
+            @if (!ev.ShowPlace)
+            {
+                <p class="ph-event-secret">Hráči mapu nevidí – místo je tajné.</p>
+            }
         }
 
-        <section class="ph-claim" aria-label="Vyzvednutí odměny">
-            @if (claim is not null)
-            {
-                <div class="ph-claim-done">
-                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="ph-claim-done-icon" />
-                    <div>
-                        <div class="ph-display ph-claim-done-title">@(ev.ClaimedText + "!")</div>
-                        <div class="ph-claim-done-when">
-                            @if (claim.Points > 0)
-                            {
-                                <PointsBadge Value="claim.Points" Signed="true" />
-                                <text> · </text>
-                            }
-                            vyzvednuto @Schedule.Format(claim.ClaimedAtUtc)
-                        </div>
-                    </div>
-                </div>
-            }
-            else if (!isAdmin && state == BonusEventState.Planned)
-            {
-                <p>Odměnu půjde vyzvednout od <strong>@Schedule.Format(ev.StartsAt)</strong>. Pak přijď na místo a klikni tady na tlačítko.</p>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Disabled="true">Jsem tady – vyzvednout</MudButton>
-            }
-            else if (!isAdmin && state == BonusEventState.Over)
-            {
-                <p>Akce skončila @Schedule.Format(ev.EndsAt). Body už vyzvednout nejde.</p>
-            }
-            else
-            {
-                @if (isAdmin)
+        @if (claim is null && !isAdmin && state == BonusEventState.Planned)
+        {
+            <div class="ph-event-wait" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.Schedule" Class="ph-event-wait-icon" />
+                <span class="ph-display ph-event-wait-text">Vrať se, až akce začne</span>
+            </div>
+        }
+        else if (claim is not null || state != BonusEventState.Over || isAdmin)
+        {
+            <section class="ph-claim" aria-label="Vyzvednutí odměny">
+                @if (claim is not null)
                 {
-                    <p>Jako admin body nedostaneš, ale můžeš si vyzkoušet, jestli tě aplikace na místě pozná.</p>
+                    <div class="ph-claim-done">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="ph-claim-done-icon" />
+                        <div class="ph-display ph-claim-done-title">@(ev.ClaimedText + "!")</div>
+                    </div>
                 }
                 else
                 {
-                    <p>
-                        Až budeš na místě, klikni na tlačítko. Ověříme, že jsi opravdu tady: prohlížeč se tě zeptá, jestli smí
-                        zjistit tvoji polohu – povol mu to, prosím. Polohu zjistíme jen teď, jednou, a tvoje souřadnice nikam
-                        neukládáme – jen vzdálenost od místa akce.
-                    </p>
+                    @if (permission == "denied")
+                    {
+                        <p class="ph-claim-msg ph-claim-error">
+                            Polohu máš pro tuhle stránku zakázanou. Bez ní to nepůjde – povol ji v nastavení prohlížeče
+                            (obvykle přes ikonu vedle adresy) a načti stránku znovu.
+                        </p>
+                    }
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Size="Size.Large"
+                               FullWidth="true"
+                               StartIcon="@Icons.Material.Filled.MyLocation"
+                               Disabled="@(busy || module is null)"
+                               OnClick="ClaimAsync">
+                        @(busy ? "Zjišťuju, kde jsi…" : isAdmin ? "Vyzkoušet polohu" : "Jsem tady – vyzvednout")
+                    </MudButton>
                 }
-                @if (permission == "denied")
-                {
-                    <p class="ph-claim-msg ph-claim-error">
-                        Polohu máš pro tuhle stránku zakázanou. Bez ní to nepůjde – povol ji v nastavení prohlížeče
-                        (obvykle přes ikonu vedle adresy) a načti stránku znovu.
-                    </p>
-                }
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           Size="Size.Large"
-                           FullWidth="true"
-                           StartIcon="@Icons.Material.Filled.MyLocation"
-                           Disabled="busy || module is null"
-                           OnClick="ClaimAsync">
-                    @(busy ? "Zjišťuju, kde jsi…" : isAdmin ? "Vyzkoušet polohu" : "Jsem tady – vyzvednout")
-                </MudButton>
-            }
 
-            @if (message is not null)
-            {
-                <p class="ph-claim-msg @(messageIsError ? "ph-claim-error" : null)" role="status">@message</p>
-            }
-        </section>
+                @if (message is not null)
+                {
+                    <p class="ph-claim-msg @(messageIsError ? "ph-claim-error" : null)" role="status">@message</p>
+                }
+            </section>
+        }
     </PageShell>
 }
 
@@ -188,15 +183,13 @@ else
             ? "Náhled pro admina – hráči tuhle akci uvidí, až bude na řadě (na Lovu je teď jiná)."
         : null;
 
-    private static string StateText(BonusEventState state) => state switch
+    /// <summary>A running event only needs to say when it ends.</summary>
+    private string WhenText(BonusEventView ev, BonusEventState state) => state switch
     {
-        BonusEventState.Planned => "Chystá se",
-        BonusEventState.Live => "Probíhá",
-        _ => "Skončila",
+        BonusEventState.Live => $"Končí {Schedule.Format(ev.EndsAt)}",
+        BonusEventState.Planned => Schedule.FormatRange(ev.StartsAt, ev.EndsAt),
+        _ => $"Skončila {Schedule.Format(ev.EndsAt)}",
     };
-
-    private static string NavigationLink(BonusEventView e) =>
-        FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={e.Latitude:0.######},{e.Longitude:0.######}");
 
     protected override async Task OnInitializedAsync()
     {

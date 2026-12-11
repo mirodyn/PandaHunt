@@ -47,6 +47,7 @@
     background: #fff;
     color: inherit;
     text-decoration: none;
+    box-shadow: 3px 3px 0 #000; /* a small hard shadow, so the tile looks clickable (it grows on hover) */
 }
 
     .ph-bonus[href] {
@@ -74,6 +75,9 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    white-space: nowrap; /* one line, never wrapped at the column of the name */
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: #555;
     font-size: 0.7rem;
     letter-spacing: 0.12em;
@@ -88,6 +92,9 @@
 }
 
 .ph-bonus-when {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     margin-top: 0.2rem;
     color: #555;
     font-size: 0.85rem;
@@ -129,10 +136,37 @@
     text-transform: uppercase;
 }
 
+/* Phones and small tablets: the reward stays in the right column but its parts (points, badge, "Body i odznak máš")
+   are stacked vertically, so the column stays narrow and the name keeps the room. */
+@media (max-width: 760px) {
+    .ph-bonus-side {
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.35rem;
+        text-align: center;
+    }
+
+        .ph-bonus-side ::deep .ph-bonus-go {
+            display: none;
+        }
+
+    .ph-bonus-claimed {
+        max-width: 4.5rem;
+        line-height: 1.25;
+    }
+
+    /* A little tighter, so "Probíhá bonusová akce" fits the narrower text column on one line. */
+    .ph-bonus-kicker {
+        font-size: 0.65rem;
+        letter-spacing: 0.06em;
+    }
+}
+
 /* Running right now: inverted, with a blinking "live" dot. */
 .ph-bonus-live {
     background: #000;
     color: #fff;
+    box-shadow: 3px 3px 0 #9e9e9e; /* grey, a black shadow would melt into the black tile */
 }
 
     .ph-bonus-live .ph-bonus-kicker,
@@ -149,7 +183,7 @@
     width: 0.55rem;
     height: 0.55rem;
     border-radius: 50%;
-    background: #fff;
+    background: var(--ph-live);
     animation: ph-bonus-blink 1.4s ease-in-out infinite;
 }
 
