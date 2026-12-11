@@ -44,7 +44,17 @@ else
             {
                 <p>@paragraph</p>
             }
-            <p class="ph-event-reward">Odměna: <PointsBadge Value="ev.Points" Signed="true" Class="ph-display" /></p>
+            <p class="ph-event-reward">
+                Odměna:
+                @if (ev.Points > 0)
+                {
+                    <PointsBadge Value="ev.Points" Signed="true" Class="ph-display" />
+                }
+                @if (ev.Badge is { } badge)
+                {
+                    <span class="ph-event-reward-badge"><BadgeList Kinds="@([badge])" /> @Badges.Info(badge).Title</span>
+                }
+            </p>
         </div>
 
         @if (ShowMap)
@@ -68,23 +78,28 @@ else
             <p class="ph-event-note">Místo na mapě neukazujeme – to musíš najít.</p>
         }
 
-        <section class="ph-claim" aria-label="Vyzvednutí bodů">
+        <section class="ph-claim" aria-label="Vyzvednutí odměny">
             @if (claim is not null)
             {
                 <div class="ph-claim-done">
                     <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="ph-claim-done-icon" />
                     <div>
-                        <div class="ph-display ph-claim-done-title">Body máš!</div>
+                        <div class="ph-display ph-claim-done-title">@(ev.ClaimedText + "!")</div>
                         <div class="ph-claim-done-when">
-                            <PointsBadge Value="claim.Points" Signed="true" /> · vyzvednuto @Schedule.Format(claim.ClaimedAtUtc)
+                            @if (claim.Points > 0)
+                            {
+                                <PointsBadge Value="claim.Points" Signed="true" />
+                                <text> · </text>
+                            }
+                            vyzvednuto @Schedule.Format(claim.ClaimedAtUtc)
                         </div>
                     </div>
                 </div>
             }
             else if (!isAdmin && state == BonusEventState.Planned)
             {
-                <p>Body půjde vyzvednout od <strong>@Schedule.Format(ev.StartsAt)</strong>. Pak přijď na místo a klikni tady na tlačítko.</p>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Disabled="true">Jsem tady – vyzvednout body</MudButton>
+                <p>Odměnu půjde vyzvednout od <strong>@Schedule.Format(ev.StartsAt)</strong>. Pak přijď na místo a klikni tady na tlačítko.</p>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Disabled="true">Jsem tady – vyzvednout</MudButton>
             }
             else if (!isAdmin && state == BonusEventState.Over)
             {
@@ -118,7 +133,7 @@ else
                            StartIcon="@Icons.Material.Filled.MyLocation"
                            Disabled="busy || module is null"
                            OnClick="ClaimAsync">
-                    @(busy ? "Zjišťuju, kde jsi…" : isAdmin ? "Vyzkoušet polohu" : "Jsem tady – vyzvednout body")
+                    @(busy ? "Zjišťuju, kde jsi…" : isAdmin ? "Vyzkoušet polohu" : "Jsem tady – vyzvednout")
                 </MudButton>
             }
 
@@ -139,6 +154,7 @@ else
 
     private bool loaded;
     private string playerId = "";
+    private string userId = "";
     private bool isAdmin;
     private BonusEventView? bonusEvent;
     private BonusEventView? current;
@@ -186,6 +202,7 @@ else
     {
         var user = (await AuthenticationState).User;
         playerId = await Teams.GetPlayerIdAsync(user) ?? "";
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         isAdmin = user.IsInRole(AppRoles.Admin);
 
         Events.Changed += OnEventsChanged;
@@ -208,7 +225,7 @@ else
         var all = await Events.GetAllAsync();
         bonusEvent = all.FirstOrDefault(e => e.Id == Id);
         current = BonusEvents.CurrentOf(all, Schedule.Now);
-        claim = bonusEvent is null || isAdmin ? null : await Events.GetClaimAsync(bonusEvent.Id, playerId);
+        claim = bonusEvent is null || isAdmin ? null : await Events.GetClaimAsync(bonusEvent.Id, playerId, userId);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -308,7 +325,7 @@ else
                 return;
             }
 
-            var result = await Events.ClaimAsync(ev.Id, playerId, lat, lng, accuracy);
+            var result = await Events.ClaimAsync(ev.Id, playerId, userId, lat, lng, accuracy);
             switch (result.Outcome)
             {
                 case ClaimOutcome.Claimed:

@@ -7,10 +7,13 @@ public enum BonusEventState { Planned, Live, Over }
 
 public sealed record BonusEventView(
     int Id, string Name, string? Description, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
-    double Latitude, double Longitude, int RadiusMeters, int Points, bool ShowPlace, int ClaimCount)
+    double Latitude, double Longitude, int RadiusMeters, int Points, bool ShowPlace, int ClaimCount, BadgeKind? Badge = null)
 {
     public BonusEventState StateAt(DateTimeOffset now) =>
         now < StartsAt ? BonusEventState.Planned : now < EndsAt ? BonusEventState.Live : BonusEventState.Over;
+
+    /// <summary>What the player sees once everything is claimed: "Body máš", "Odznak máš" or "Body i odznak máš".</summary>
+    public string ClaimedText => Badge is null ? "Body máš" : Points > 0 ? "Body i odznak máš" : "Odznak máš";
 
     /// <summary>Paragraphs of <see cref="Description"/> (separated by a blank line).</summary>
     public IEnumerable<string> Paragraphs =>
@@ -20,7 +23,7 @@ public sealed record BonusEventView(
 
 public sealed record BonusEventEdit(
     int Id, string Name, string? Description, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
-    double? Latitude, double? Longitude, int RadiusMeters, int Points, bool ShowPlace);
+    double? Latitude, double? Longitude, int RadiusMeters, int Points, bool ShowPlace, BadgeKind? Badge = null);
 
 public sealed record BonusClaimView(string PlayerId, string PlayerName, DateTime ClaimedAtUtc, int DistanceMeters, int AccuracyMeters, int Points);
 
@@ -32,7 +35,7 @@ public sealed record ClaimResult(ClaimOutcome Outcome, int DistanceMeters = 0);
 /// Bonus events (Administrace → Bonusové akce) and their claims: a player standing at the event's place while it
 /// runs gets its points, once. Connected pages are notified on every change (in-process, single server).
 /// </summary>
-public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard)
+public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeProvider time, Scoreboard scoreboard, Badges badges)
 {
     private readonly SemaphoreSlim claimGate = new(1, 1);
 
@@ -45,6 +48,17 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
     /// <summary>The comment players see next to the points.</summary>
     public static string CommentFor(string eventName) => $"Bonusová akce „{eventName}“";
 
+    /// <summary>"2 body", "odznak „Zlatý klíč“" or both, for texts like the notification.</summary>
+    public static string RewardText(BonusEventView bonusEvent)
+    {
+        var parts = new List<string>();
+        if (bonusEvent.Points > 0)
+            parts.Add(CzechText.Points(bonusEvent.Points));
+        if (bonusEvent.Badge is { } badge)
+            parts.Add($"odznak „{Badges.Info(badge).Title}“");
+        return string.Join(" a ", parts);
+    }
+
     /// <summary>The address of the event's page.</summary>
     public static string PageOf(int eventId) => $"/lov/akce/{eventId}";
 
@@ -55,7 +69,7 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
         var events = await db.BonusEvents
             .AsNoTracking()
             .Select(e => new BonusEventView(e.Id, e.Name, e.Description, e.StartsAt, e.EndsAt, e.Latitude, e.Longitude,
-                e.RadiusMeters, e.Points, e.ShowPlace, db.BonusEventClaims.Count(c => c.EventId == e.Id)))
+                e.RadiusMeters, e.Points, e.ShowPlace, db.BonusEventClaims.Count(c => c.EventId == e.Id), e.Badge))
             .ToListAsync(cancellationToken);
 
         // Sorted here: SQLite can't order by DateTimeOffset, and there are only a handful of events.
@@ -73,13 +87,31 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
             ?? list.Where(e => e.StateAt(now) == BonusEventState.Planned).MinBy(e => e.StartsAt);
     }
 
-    public async Task<IReadOnlySet<int>> GetClaimedEventIdsAsync(string playerId, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// The events this login has nothing left to claim from: the player (team) got the points and, if the event gives
+    /// a badge, this login owns it (badges are not shared by teammates).
+    /// </summary>
+    public async Task<IReadOnlySet<int>> GetClaimedEventIdsAsync(string playerId, string userId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        var owned = await db.UserBadges.Where(b => b.UserId == userId).Select(b => b.Kind).ToListAsync(cancellationToken);
         return await db.BonusEventClaims
-            .Where(c => c.PlayerId == playerId)
+            .Where(c => c.PlayerId == playerId && (c.Event!.Badge == null || owned.Contains(c.Event.Badge.Value)))
             .Select(c => c.EventId)
             .ToHashSetAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The login's claim of one event, or null when there is still something to claim (see <see cref="GetClaimedEventIdsAsync"/>).
+    /// </summary>
+    public async Task<BonusClaimView?> GetClaimAsync(int eventId, string playerId, string userId, CancellationToken cancellationToken = default)
+    {
+        var claim = await GetClaimAsync(eventId, playerId, cancellationToken);
+        if (claim is null)
+            return null;
+
+        var badge = (await GetAsync(eventId, cancellationToken))?.Badge;
+        return badge is { } kind && !await badges.OwnsAsync(userId, kind, cancellationToken) ? null : claim;
     }
 
     /// <summary>The player's claim of one event, or null if they haven't claimed it.</summary>
@@ -126,8 +158,12 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
             errors.Add("Vyber místo na mapě (nebo vlož souřadnice).");
         if (edit.RadiusMeters is < BonusEvent.MinRadiusMeters or > BonusEvent.MaxRadiusMeters)
             errors.Add($"Okruh musí být {BonusEvent.MinRadiusMeters}–{BonusEvent.MaxRadiusMeters} m.");
-        if (edit.Points is < 1 or > GameSettings.MaxBonusPoints)
-            errors.Add($"Body musí být 1–{GameSettings.MaxBonusPoints}.");
+        if (edit.Badge is { } badge && !Badges.Stored.Contains(badge))
+            errors.Add("Tenhle odznak akce dát nemůže.");
+        if (edit.Points < 0 || edit.Points > GameSettings.MaxBonusPoints)
+            errors.Add($"Body musí být 0–{GameSettings.MaxBonusPoints}.");
+        else if (edit.Points == 0 && edit.Badge is null)
+            errors.Add("Akce musí dávat body, odznak, nebo obojí.");
         if (errors.Count > 0)
             return errors;
 
@@ -159,6 +195,7 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
             bonusEvent.Longitude = edit.Longitude!.Value;
             bonusEvent.RadiusMeters = edit.RadiusMeters;
             bonusEvent.Points = edit.Points;
+            bonusEvent.Badge = edit.Badge;
             bonusEvent.ShowPlace = edit.ShowPlace;
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -188,7 +225,7 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
     /// (once). The position comes from the player's browser.
     /// </summary>
     public async Task<ClaimResult> ClaimAsync(
-        int eventId, string playerId, double latitude, double longitude, double accuracyMeters, CancellationToken cancellationToken = default)
+        int eventId, string playerId, string userId, double latitude, double longitude, double accuracyMeters, CancellationToken cancellationToken = default)
     {
         if (!Geo.IsValid(latitude, longitude))
             return new ClaimResult(ClaimOutcome.TooFar);
@@ -211,33 +248,44 @@ public sealed class BonusEvents(IDbContextFactory<AppDbContext> dbFactory, TimeP
                     return new ClaimResult(ClaimOutcome.Over);
             }
 
-            if (await db.BonusEventClaims.AnyAsync(c => c.EventId == eventId && c.PlayerId == playerId, cancellationToken))
+            // The points belong to the player (a team gets them once), a badge to the login (every teammate who comes gets it).
+            var hasClaim = await db.BonusEventClaims.AnyAsync(c => c.EventId == eventId && c.PlayerId == playerId, cancellationToken);
+            var needsBadge = bonusEvent.Badge is { } wanted && !await badges.OwnsAsync(userId, wanted, cancellationToken);
+            if (hasClaim && !needsBadge)
                 return new ClaimResult(ClaimOutcome.AlreadyClaimed);
 
             var (distance, inside) = Measure(bonusEvent, latitude, longitude);
             if (!inside)
                 return new ClaimResult(ClaimOutcome.TooFar, distance);
 
-            var accuracy = double.IsFinite(accuracyMeters) ? (int)Math.Clamp(Math.Round(accuracyMeters), 0, 1_000_000) : 0;
-            db.BonusEventClaims.Add(new BonusEventClaim
+            if (!hasClaim)
             {
-                EventId = eventId,
-                PlayerId = playerId,
-                ClaimedAtUtc = now.UtcDateTime,
-                DistanceMeters = distance,
-                AccuracyMeters = accuracy,
-                Points = bonusEvent.Points,
-            });
-            // Same save as the claim: either both are there or neither.
-            db.PointEntries.Add(new PointEntry
-            {
-                PlayerId = playerId,
-                Points = bonusEvent.Points,
-                Comment = CommentFor(bonusEvent.Name),
-                Source = SourceOf(eventId),
-                CreatedAtUtc = now.UtcDateTime,
-            });
-            await db.SaveChangesAsync(cancellationToken);
+                var accuracy = double.IsFinite(accuracyMeters) ? (int)Math.Clamp(Math.Round(accuracyMeters), 0, 1_000_000) : 0;
+                db.BonusEventClaims.Add(new BonusEventClaim
+                {
+                    EventId = eventId,
+                    PlayerId = playerId,
+                    ClaimedAtUtc = now.UtcDateTime,
+                    DistanceMeters = distance,
+                    AccuracyMeters = accuracy,
+                    Points = bonusEvent.Points,
+                });
+                // Same save as the claim: either both are there or neither.
+                if (bonusEvent.Points > 0)
+                    db.PointEntries.Add(new PointEntry
+                    {
+                        PlayerId = playerId,
+                        Points = bonusEvent.Points,
+                        Comment = CommentFor(bonusEvent.Name),
+                        Source = SourceOf(eventId),
+                        CreatedAtUtc = now.UtcDateTime,
+                    });
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            // After the claim is saved: if this fails the player can claim again and gets the badge then.
+            if (needsBadge)
+                await badges.GrantAsync(userId, bonusEvent.Badge!.Value, cancellationToken);
         }
         finally
         {

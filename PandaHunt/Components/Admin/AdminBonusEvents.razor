@@ -41,7 +41,7 @@
                             <span class="ph-pill ph-pill-small @(state == BonusEventState.Live ? "on" : null)">@StateText(state)</span>
                         </span>
                         <span class="ph-list-sub">@Schedule.FormatRange(e.StartsAt, e.EndsAt)</span>
-                        <span class="ph-list-sub">@CzechText.Points(e.Points) · vyzvedlo @e.ClaimCount</span>
+                        <span class="ph-list-sub">@BonusEvents.RewardText(e) · vyzvedlo @e.ClaimCount</span>
                     </button>
                     <span class="ph-list-end" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></span>
                 </li>

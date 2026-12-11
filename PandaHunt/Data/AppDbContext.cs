@@ -249,6 +249,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             bonusEvent.Property(e => e.Name).HasMaxLength(BonusEvent.MaxNameLength);
             bonusEvent.Property(e => e.Description).HasMaxLength(BonusEvent.MaxDescriptionLength);
+            bonusEvent.Property(e => e.Badge).HasConversion<string>().HasMaxLength(20);
         });
 
         builder.Entity<BonusEventClaim>(claim =>

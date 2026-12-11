@@ -93,7 +93,7 @@ public sealed class HallFrames(
                 if (preview)
                     return new HallFlipResult(HallFlipOutcome.Badge, window.Kind, Preview: true);
 
-                var given = await badges.GrantCollectableAsync(userId!, window.Kind, cancellationToken);
+                var given = await badges.GrantAsync(userId!, window.Kind, cancellationToken);
                 return new HallFlipResult(given ? HallFlipOutcome.Badge : HallFlipOutcome.BadgeAlready, window.Kind);
             }
 

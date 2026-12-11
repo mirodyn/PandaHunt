@@ -46,6 +46,8 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
     [
         new(BadgeKind.NumberOne, "Zlatá jednička", "Právě vede žebříček."),
         new(BadgeKind.GoldenPanda, "Zlatá panda", "Vítěz některého z minulých ročníků PandaHunt."),
+        new(BadgeKind.ChristmasTree, "Vánoční stromek", "Za účast na vánočním večírku 2026."),
+        new(BadgeKind.PlatinumX, "Platinové X", "xXx"),
         new(BadgeKind.Key, "Zlatý klíč", "Za pečlivé hledání."),
         new(BadgeKind.Magnifier, "Bystré oko", "Za pečlivé hledání a bystré oko."),
         new(BadgeKind.Sprout, "Bambusový výhonek", "Za pečlivé hledání a trpělivost."),
@@ -60,7 +62,10 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
     public const int MaxActive = 3;
 
     /// <summary>The badges an admin gives and takes back by hand (switches in the user dialog).</summary>
-    public static readonly IReadOnlyList<BadgeKind> AdminGiven = [BadgeKind.GoldenPanda, BadgeKind.OldSchool];
+    public static readonly IReadOnlyList<BadgeKind> AdminGiven = [BadgeKind.GoldenPanda, BadgeKind.OldSchool, BadgeKind.PlatinumX, BadgeKind.ChristmasTree];
+
+    /// <summary>The badges that are stored for a login (found, given by hand or won): what a bonus event can give.</summary>
+    public static readonly IReadOnlyList<BadgeKind> Stored = [.. Collectable, .. AdminGiven];
 
     public static BadgeInfo Info(BadgeKind kind) => Infos.First(i => i.Kind == kind);
 
@@ -142,13 +147,20 @@ public sealed class Badges(IDbContextFactory<AppDbContext> dbFactory, Scoreboard
         return (found, hidden, leadingTeams);
     }
 
-    /// <summary>
-    /// Gives a Hall of Fame badge. False when the login already has it. Teammates don't share it.
-    /// </summary>
-    public async Task<bool> GrantCollectableAsync(string userId, BadgeKind kind, CancellationToken cancellationToken = default)
+    /// <summary>Does the login own the (stored) badge?</summary>
+    public async Task<bool> OwnsAsync(string userId, BadgeKind kind, CancellationToken cancellationToken = default)
     {
-        if (!Collectable.Contains(kind))
-            throw new ArgumentException("This badge can't be found in the Hall of Fame.", nameof(kind));
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.UserBadges.AnyAsync(b => b.UserId == userId && b.Kind == kind, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gives a stored badge (Hall of Fame, bonus event...). False when the login already has it. Teammates don't share it.
+    /// </summary>
+    public async Task<bool> GrantAsync(string userId, BadgeKind kind, CancellationToken cancellationToken = default)
+    {
+        if (!Stored.Contains(kind))
+            throw new ArgumentException("This badge can't be given like this.", nameof(kind));
 
         // A new badge never pushes out one that is shown: with the limit reached it starts switched off (it is in the profile).
         var full = (await GetOwnedAsync(userId, cancellationToken)).Count(b => b.Visible) >= MaxActive;

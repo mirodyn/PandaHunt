@@ -87,7 +87,7 @@ else
                         var claimed = claimedEvents.Contains(bonus.Id);
                         <a class="ph-bonus @(live ? "ph-bonus-live" : "ph-bonus-planned")" href="@BonusEvents.PageOf(bonus.Id)">
                             <MudIcon Icon="@(claimed ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.LocationOn)"
-                                     Title="@(claimed ? "Body máš" : "Bonusová akce")"
+                                     Title="@(claimed ? bonus.ClaimedText : "Bonusová akce")"
                                      Class="ph-bonus-icon" />
                             <div class="ph-bonus-text">
                                 <div class="ph-bonus-kicker">
@@ -105,11 +105,18 @@ else
                             <div class="ph-bonus-side">
                                 @if (claimed)
                                 {
-                                    <span class="ph-bonus-claimed">Body máš</span>
+                                    <span class="ph-bonus-claimed">@bonus.ClaimedText</span>
                                 }
                                 else
                                 {
-                                    <PointsBadge Value="bonus.Points" Signed="true" Class="ph-display" />
+                                    @if (bonus.Points > 0)
+                                    {
+                                        <PointsBadge Value="bonus.Points" Signed="true" Class="ph-display" />
+                                    }
+                                    @if (bonus.Badge is { } badge)
+                                    {
+                                        <span class="ph-bonus-badge @(IsDark(badge) ? "dark" : null)"><BadgeList Kinds="@([badge])" /></span>
+                                    }
                                 }
                                 <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Class="ph-bonus-go" />
                             </div>
@@ -184,6 +191,10 @@ else
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private string playerId = "";
+
+    /// <summary>Badges drawn in black: they get a light disc behind them on the black "live" tile.</summary>
+    private static bool IsDark(BadgeKind kind) => kind is BadgeKind.Admin or BadgeKind.Magnifier or BadgeKind.OldSchool;
+    private string userId = "";
     private string playerName = "";
     private bool isAdmin;
     private IReadOnlyList<HuntTaskView>? tasks;
@@ -209,6 +220,7 @@ else
     {
         var user = (await AuthenticationState).User;
         playerId = await Teams.GetPlayerIdAsync(user) ?? "";
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         playerName = user.Identity?.Name ?? "";
         isAdmin = user.IsInRole(AppRoles.Admin);
 
@@ -234,7 +246,7 @@ else
         starOf = held.GroupBy(s => s.TaskId).ToDictionary(g => g.Key, g => g.First().Color);
         me = (await Scoreboard.GetStandingsAsync()).FirstOrDefault(s => s.PlayerId == playerId) ?? await UnrankedAsync(held);
         events = await Events.GetAllAsync();
-        claimedEvents = await Events.GetClaimedEventIdsAsync(playerId);
+        claimedEvents = await Events.GetClaimedEventIdsAsync(playerId, userId);
     }
 
     // Admins aren't on the leaderboard, but can preview this page: build their row from their own points and stars.

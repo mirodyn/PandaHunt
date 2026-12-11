@@ -138,7 +138,7 @@
             return;
         }
 
-        await Bonuses.AwardAsync(user, phase0Active: Gate.IsEnabled); // shown as a popup on the next page
+        await Bonuses.AwardAsync(user); // shown as a popup on the next page
 
         Scoreboard.NotifyChanged(); // the new player shows up on open leaderboards
         await SignInManager.SignInAsync(user, isPersistent: true);

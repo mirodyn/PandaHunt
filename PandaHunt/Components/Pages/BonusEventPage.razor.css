@@ -11,6 +11,19 @@
     margin: 0 0 0.75rem;
 }
 
+/* The badge of the reward: the picture and its name. */
+.ph-event-reward-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-weight: 700;
+}
+
+    .ph-event-reward-badge ::deep .ph-badges {
+        margin-left: 0;
+        font-size: 1.4rem;
+    }
+
 .ph-event-reward {
     display: flex;
     align-items: center;

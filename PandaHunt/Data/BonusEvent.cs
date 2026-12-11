@@ -30,7 +30,11 @@ public class BonusEvent
 
     public int RadiusMeters { get; set; } = DefaultRadiusMeters;
 
+    /// <summary>0 is fine when the event gives a <see cref="Badge"/> instead.</summary>
     public int Points { get; set; } = 1;
+
+    /// <summary>A badge the event gives to every login that claims it (null = none). Points, badge or both.</summary>
+    public BadgeKind? Badge { get; set; }
 
     /// <summary>Show the place on a map to players. Off = they have to find it from the description.</summary>
     public bool ShowPlace { get; set; }

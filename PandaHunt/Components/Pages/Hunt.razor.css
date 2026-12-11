@@ -105,6 +105,19 @@
         line-height: 1;
     }
 
+    /* The badge a bonus event gives: as big as the points. */
+    .ph-bonus-side ::deep .ph-badges {
+        margin-left: 0;
+        font-size: 1.5rem;
+    }
+
+    /* Black-drawn badges would vanish on the black live tile: only those get a light disc. */
+    .ph-bonus-live .ph-bonus-badge.dark ::deep .ph-badge {
+        padding: 0.15rem;
+        background: #fff;
+        border-radius: 50%;
+    }
+
     .ph-bonus-side ::deep .ph-bonus-go {
         font-size: 1.4rem;
     }

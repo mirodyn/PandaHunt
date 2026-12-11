@@ -30,6 +30,12 @@ public enum BadgeKind
 
     /// <summary>"Old School Výrostek": a dark bottle. For advanced age.</summary>
     OldSchool,
+
+    /// <summary>"Platinové X": three platinum crosses. For taking part in the Christmas party 2026. Given by an admin or a bonus event.</summary>
+    PlatinumX,
+
+    /// <summary>"Vánoční stromek": a Christmas tree. For taking part in the Christmas party 2026. Given by an admin or a bonus event.</summary>
+    ChristmasTree,
 }
 
 /// <summary>A badge a login owns. Teammates share a player but not their badges.</summary>

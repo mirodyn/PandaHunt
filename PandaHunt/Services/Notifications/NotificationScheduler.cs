@@ -97,7 +97,7 @@ public sealed class NotificationScheduler(
     }
 
     private NotificationMessage LiveMessage(BonusEventView bonus) =>
-        new($"Bonusová akce začala: {bonus.Name}", $"Můžeš získat {CzechText.Points(bonus.Points)}. Končí {schedule.Format(bonus.EndsAt)}.",
+        new($"Bonusová akce začala: {bonus.Name}", $"Můžeš získat {BonusEvents.RewardText(bonus)}. Končí {schedule.Format(bonus.EndsAt)}.",
             BonusEvents.PageOf(bonus.Id), $"event-live:{bonus.Id}");
 
     // Marks first, then sends: if sending crashes the app, a missed notification is better than a repeated one.

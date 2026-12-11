@@ -5,7 +5,7 @@ using PandaHunt.Data;
 namespace PandaHunt.Services;
 
 /// <summary>
-/// Points a player gets just for registering. The amounts are fixed (<see cref="Phase0Points"/>, <see cref="FirstPlayerPoints"/>).
+/// Points a player gets just for registering. The amount is fixed (<see cref="FirstPlayerPoints"/>). (The bonus for finding the phase-0 code was dropped; entries given before stay.)
 /// Organisers (configured admins) never get them; they aren't on the leaderboard.
 /// </summary>
 public sealed class RegistrationBonuses(
@@ -13,24 +13,15 @@ public sealed class RegistrationBonuses(
     Scoreboard scoreboard,
     AdminBootstrap bootstrap)
 {
-    public const string Phase0Source = "registrace-faze0";
     public const string FirstPlayerSource = "prvni-registrace";
-
-    /// <summary>For registering with the phase-0 code (i.e. for finding it).</summary>
-    public const int Phase0Points = 1;
 
     /// <summary>For being the very first player to register.</summary>
     public const int FirstPlayerPoints = 1;
 
-    /// <param name="phase0Active">Phase 0 was on when they registered, i.e. they found the code.</param>
-    public async Task AwardAsync(ApplicationUser user, bool phase0Active, CancellationToken cancellationToken = default)
+    public async Task AwardAsync(ApplicationUser user, CancellationToken cancellationToken = default)
     {
         if (bootstrap.IsConfiguredAdmin(user.Email))
             return;
-
-        if (phase0Active)
-            await scoreboard.AwardAsync(user.PlayerId, Phase0Points,
-                "Bonus za nalezení kódu na Vánočním večírku Výrostků", Phase0Source, cancellationToken);
 
         if (await IsFirstPlayerAsync(user.Id, cancellationToken))
             await scoreboard.AwardAsync(user.PlayerId, FirstPlayerPoints,

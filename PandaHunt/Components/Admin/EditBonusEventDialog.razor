@@ -28,9 +28,16 @@
                                  @bind-Value="points"
                                  Label="Body"
                                  Variant="Variant.Outlined"
-                                 Min="1"
+                                 Min="0"
                                  Max="GameSettings.MaxBonusPoints"
-                                 HelperText="Dostane je každý hráč, který v tu dobu přijde na místo (jednou)." />
+                                 HelperText="Dostane je každý hráč, který v tu dobu přijde na místo (jednou). 0 jen když akce dává odznak." />
+                <MudSelect T="BadgeKind?" @bind-Value="badge" Label="Odznak" Variant="Variant.Outlined" Clearable="true"
+                           HelperText="Volitelný. Dostane ho každý hráč, který přijde na místo (tým ne společně, každý svůj).">
+                    @foreach (var kind in Badges.Stored)
+                    {
+                        <MudSelectItem T="BadgeKind?" Value="@((BadgeKind?)kind)">@Badges.Info(kind).Title</MudSelectItem>
+                    }
+                </MudSelect>
                 <MudTextField T="string"
                               @bind-Value="description"
                               Label="Popis pro hráče"
@@ -148,6 +155,8 @@
     private bool saving;
     private bool locating;
 
+    private BadgeKind? badge;
+
     private ElementReference mapElement;
     private string? mapError;
     private IJSObjectReference? module;
@@ -163,6 +172,7 @@
             startsAt = Schedule.ToLocal(e.StartsAt);
             endsAt = Schedule.ToLocal(e.EndsAt);
             points = e.Points;
+            badge = e.Badge;
             latitude = e.Latitude;
             longitude = e.Longitude;
             radius = e.RadiusMeters;
@@ -261,7 +271,7 @@
         {
             errors = await Events.SaveAsync(new BonusEventEdit(
                 EditedEvent?.Id ?? 0, name ?? "", description, Schedule.FromLocal(startsAt), Schedule.FromLocal(endsAt),
-                latitude, longitude, radius, points, showPlace));
+                latitude, longitude, radius, points, showPlace, badge));
             if (errors.Count == 0)
                 Dialog.Close(DialogResult.Ok(true));
         }
