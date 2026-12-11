@@ -135,6 +135,38 @@ a {
     font-size: 0.9rem;
 }
 
+/* The warning above the late registration form: the same loud orange as the notification strip. */
+.ph-late {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0 0 1.25rem;
+    padding: 0.7rem 0.9rem;
+    background: var(--ph-alert);
+    color: #000;
+    border: 3px solid #000;
+}
+
+.ph-late-icon {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+}
+
+.ph-late-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.9rem;
+    line-height: 1.3;
+}
+
+    .ph-late-text strong {
+        font-size: 1.5rem;
+        line-height: 1.1;
+        font-weight: 400;
+    }
+
 .ph-card-footer {
     margin-top: 1.5rem;
     padding-top: 0.5rem;

@@ -15,13 +15,14 @@ public sealed record UserRow(
     int MessageCount,
     string PlayerId,
     string? TeamName,
-    IReadOnlySet<BadgeKind>? Given = null)
+    IReadOnlySet<BadgeKind>? Given = null,
+    bool IsApproved = true)
 {
     /// <summary>The badges an admin gave this player (see <see cref="Badges.AdminGiven"/>).</summary>
     public IReadOnlySet<BadgeKind> GivenBadges => Given ?? new HashSet<BadgeKind>();
 }
 
-public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin, IReadOnlySet<BadgeKind>? Given = null);
+public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin, IReadOnlySet<BadgeKind>? Given = null, bool IsApproved = true);
 
 /// <summary>
 /// Player management for the admin page. Each call uses its own scope, so a long-lived admin page
@@ -51,6 +52,7 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
                 MessageCount = db.Messages.Count(m => m.AuthorId == u.Id),
                 u.PlayerId,
                 TeamName = u.Player!.IsTeam ? u.Player.Name : null,
+                u.IsApproved,
             })
             .ToListAsync();
 
@@ -64,7 +66,7 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
         return users
             .Select(u => new UserRow(u.Id, u.UserName ?? "", u.Email, u.RegisteredAtUtc, u.IsAdmin,
                 bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName,
-                given.GetValueOrDefault(u.Id)))
+                given.GetValueOrDefault(u.Id), u.IsApproved))
             .ToList();
     }
 
@@ -127,6 +129,14 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
                 // Kick them out of open admin pages right away instead of waiting for their next login.
                 Collect(errors, await users.UpdateSecurityStampAsync(user));
             }
+        }
+
+        if (errors.Count == 0 && user.IsApproved != edit.IsApproved)
+        {
+            user.IsApproved = edit.IsApproved;
+            Collect(errors, await users.UpdateAsync(user));
+            if (errors.Count == 0 && !edit.IsApproved)
+                Collect(errors, await users.UpdateSecurityStampAsync(user)); // logged out, can't come back until approved again
         }
 
         if (errors.Count == 0)

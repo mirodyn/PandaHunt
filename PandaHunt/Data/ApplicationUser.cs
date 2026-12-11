@@ -12,6 +12,12 @@ public class ApplicationUser : IdentityUser
 
     public Player? Player { get; set; }
 
+    /// <summary>
+    /// False for someone who registered after registration closed: they can't log in and aren't in the game until an admin
+    /// lets them in (they are expected to contact the organiser personally). Everybody who registered in time is approved.
+    /// </summary>
+    public bool IsApproved { get; set; } = true;
+
     /// <summary>Send notifications to the login e-mail.</summary>
     public bool NotifyByEmail { get; set; }
 

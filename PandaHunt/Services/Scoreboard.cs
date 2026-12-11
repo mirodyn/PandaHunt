@@ -57,7 +57,7 @@ public sealed class Scoreboard(IDbContextFactory<AppDbContext> dbFactory, TimePr
 
         var players = await db.Players
             .AsNoTracking()
-            .Where(p => !adminIds.Contains(p.Id))
+            .Where(p => !adminIds.Contains(p.Id) && p.Members.Any(m => m.IsApproved)) // waiting late registrations aren't players yet
             .Select(p => new
             {
                 p.Id,

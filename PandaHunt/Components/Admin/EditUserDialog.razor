@@ -16,6 +16,13 @@
                           InputType="InputType.Password"
                           HelperText="@($"Vyplň, jen když chceš heslo změnit (aspoň {AccountRules.MinPasswordLength} znaků). Hráč bude odhlášen.")" />
             <div>
+                <MudSwitch T="bool" @bind-Value="isApproved" Color="Color.Primary" Label="Schválený (smí se přihlásit a hrát)" />
+                @if (!User.IsApproved)
+                {
+                    <MudText Typo="Typo.caption">Pozdní registrace: čeká, až ji schválíš.</MudText>
+                }
+            </div>
+            <div>
                 <MudSwitch T="bool" @bind-Value="isAdmin" Color="Color.Primary" Label="Admin" Disabled="AdminLocked" />
                 @if (AdminLockReason is not null)
                 {
@@ -79,6 +86,7 @@
     private string email = "";
     private string? newPassword;
     private bool isAdmin;
+    private bool isApproved;
     private HashSet<BadgeKind> givenBadges = [];
     private IReadOnlyList<string> errors = [];
     private bool saving;
@@ -95,6 +103,7 @@
         userName = User.UserName;
         email = User.Email ?? "";
         isAdmin = User.IsAdmin;
+        isApproved = User.IsApproved;
         givenBadges = [.. User.GivenBadges];
     }
 
@@ -118,7 +127,7 @@
         saving = true;
         try
         {
-            errors = await Users.UpdateAsync(new UserEdit(User.Id, userName, email, newPassword, isAdmin, givenBadges), CurrentUserId);
+            errors = await Users.UpdateAsync(new UserEdit(User.Id, userName, email, newPassword, isAdmin, givenBadges, isApproved), CurrentUserId);
             if (errors.Count == 0)
                 Dialog.Close(DialogResult.Ok(true));
         }

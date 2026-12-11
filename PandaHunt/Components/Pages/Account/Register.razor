@@ -15,19 +15,31 @@
 <PageTitle>Registrace · PandaHunt IV</PageTitle>
 
 <PageShell Title="Registrace" ShowBackLink="false">
-    @if (!Schedule.IsRegistrationOpen)
+    @if (submitted)
     {
-        @if (Schedule.IsRegistrationClosed)
-        {
-            <p>Registrace už je uzavřená.</p>
-        }
-        else if (Schedule.RegistrationOpensAt is { } opens)
+        <p class="ph-rule-lead">Registrace je odeslaná.</p>
+        <p>Ozvi se mi a pustím tě dál.</p>
+    }
+    else if (!Schedule.IsRegistrationOpen && !Schedule.IsRegistrationClosed)
+    {
+        @if (Schedule.RegistrationOpensAt is { } opens)
         {
             <p>Registrace se otevře @Schedule.Format(opens).</p>
         }
     }
     else
     {
+        @if (Late)
+        {
+            <aside class="ph-late" role="alert">
+                <MudIcon Icon="@Icons.Material.Filled.Warning" Class="ph-late-icon" />
+                <div class="ph-late-text">
+                    <strong class="ph-display">Registrace skončila.</strong>
+                    <span>Pozdní registrace schvaluju osobně. Formulář vyplň, ale dál tě pustím, až se mi ozveš.</span>
+                </div>
+            </aside>
+        }
+
         <EditForm Model="Input" FormName="registrace" OnValidSubmit="RegisterAsync" method="post" class="ph-form">
             <DataAnnotationsValidator />
 
@@ -79,6 +91,10 @@
     private InputModel Input { get; set; } = default!;
 
     private readonly List<string> errors = [];
+    private bool submitted;
+
+    /// <summary>Registration has ended: the form still works, but an admin has to let the new login in.</summary>
+    private bool Late => Schedule.IsRegistrationClosed;
 
     protected override void OnInitialized()
     {
@@ -93,7 +109,7 @@
 
     private async Task RegisterAsync()
     {
-        if (!Schedule.IsRegistrationOpen || !Gate.HasPassed(HttpContext))
+        if ((!Schedule.IsRegistrationOpen && !Late) || !Gate.HasPassed(HttpContext))
             return;
 
         var playerId = Guid.NewGuid().ToString(); // every login starts as its own player
@@ -104,6 +120,7 @@
             RegisteredAtUtc = Time.GetUtcNow().UtcDateTime,
             Player = new Player { Id = playerId, Name = Input.UserName.Trim() },
             PlayerId = playerId,
+            IsApproved = !Late || AdminBootstrap.IsConfiguredAdmin(Input.Email.Trim()),
         };
 
         var result = await UserManager.CreateAsync(user, Input.Password);
@@ -114,6 +131,12 @@
         }
 
         await AdminBootstrap.EnsureAdminRoleAsync(UserManager, user);
+
+        if (!user.IsApproved)
+        {
+            submitted = true; // not signed in and no registration bonuses: they wait to be let in
+            return;
+        }
 
         await Bonuses.AwardAsync(user, phase0Active: Gate.IsEnabled); // shown as a popup on the next page
 

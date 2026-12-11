@@ -53,6 +53,10 @@ else
                             {
                                 <span class="ph-pill on ph-pill-small">admin</span>
                             }
+                            @if (!row.IsApproved)
+                            {
+                                <span class="ph-pill ph-pill-small">čeká na schválení</span>
+                            }
                         </span>
                         <span class="ph-list-sub">
                             @(row.TeamName is not null ? $"Tým {row.TeamName} · " : "")@row.Email

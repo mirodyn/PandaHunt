@@ -72,7 +72,14 @@
         if (user is not null)
             await AdminBootstrap.EnsureAdminRoleAsync(UserManager, user); // before sign-in, so the role is in the cookie
 
-        var result = user is null
+        if (user is not null && !user.IsApproved
+            && (await SignInManager.CheckPasswordSignInAsync(user, Input.Password, lockoutOnFailure: false)).Succeeded)
+        {
+            error = "Tvůj účet ještě nebyl schválen. Ozvi se mi a pustím tě dál.";
+            return;
+        }
+
+        var result = user is null || !user.IsApproved
             ? Microsoft.AspNetCore.Identity.SignInResult.Failed
             : await SignInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: false);
 
