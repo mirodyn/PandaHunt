@@ -120,7 +120,7 @@
             case { Outcome: HallFlipOutcome.Point or HallFlipOutcome.PointAlready }:
                 <PointsBadge Value="result.Points" Signed="true" Class="ph-display ph-flip-points" />
                 <span class="ph-display ph-flip-title">@(result.Outcome == HallFlipOutcome.Point ? "Skrytý bod!" : "Tenhle už máš")</span>
-                <span class="ph-flip-text">@(result.Outcome == HallFlipOutcome.Point ? "Našel(a) ses. Bod je tvůj." : "Bod za tenhle obraz už máš na kontě.")</span>
+                <span class="ph-flip-text">@(result.Outcome == HallFlipOutcome.Point ? "Bod je tvůj." : "Bod za tenhle obraz už máš na kontě.")</span>
                 break;
 
             case { Outcome: HallFlipOutcome.Badge or HallFlipOutcome.BadgeAlready, Badge: { } kind }:
@@ -141,20 +141,14 @@
                 break;
 
             default:
+                @* The cobweb: no text, just a web in the corner of the frame. *@
                 <svg class="ph-flip-web" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-                    <g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round">
-                        <path d="M50 50 5 8M50 50 30 2M50 50 70 2M50 50 95 8M50 50 98 40M50 50 98 62M50 50 92 92M50 50 62 98M50 50 38 98M50 50 8 92M50 50 2 62M50 50 2 40" />
-                        <path d="M43 43Q50 40 57 43T60 57Q50 60 40 57T43 43" />
-                        <path d="M34 34Q50 28 66 34T72 66Q50 72 28 66T34 34" />
-                        <path d="M22 22Q50 14 78 22T86 78Q50 86 14 78T22 22" />
-                        <path d="M11 12Q50 2 89 12T96 90Q50 98 4 90T11 12" />
-                    </g>
+                    <path d="M0 0L100.0 0.0M0 0L96.6 25.9M0 0L86.6 50.0M0 0L70.7 70.7M0 0L50.0 86.6M0 0L25.9 96.6M0 0L0.0 100.0M22.0 0.0Q19.6 2.6 21.3 5.7M21.3 5.7Q18.3 7.6 19.1 11.0M19.1 11.0Q15.7 12.1 15.6 15.6M15.6 15.6Q12.1 15.7 11.0 19.1M11.0 19.1Q7.6 18.3 5.7 21.3M5.7 21.3Q2.6 19.6 0.0 22.0M42.0 0.0Q37.5 4.9 40.6 10.9M40.6 10.9Q34.9 14.5 36.4 21.0M36.4 21.0Q30.0 23.0 29.7 29.7M29.7 29.7Q23.0 30.0 21.0 36.4M21.0 36.4Q14.5 34.9 10.9 40.6M10.9 40.6Q4.9 37.5 0.0 42.0M62.0 0.0Q55.3 7.3 59.9 16.0M59.9 16.0Q51.6 21.4 53.7 31.0M53.7 31.0Q44.3 34.0 43.8 43.8M43.8 43.8Q34.0 44.3 31.0 53.7M31.0 53.7Q21.4 51.6 16.0 59.9M16.0 59.9Q7.3 55.3 0.0 62.0M82.0 0.0Q73.2 9.6 79.2 21.2M79.2 21.2Q68.2 28.2 71.0 41.0M71.0 41.0Q58.5 44.9 58.0 58.0M58.0 58.0Q44.9 58.5 41.0 71.0M41.0 71.0Q28.2 68.2 21.2 79.2M21.2 79.2Q9.6 73.2 0.0 82.0M100.0 0.0Q89.2 11.7 96.6 25.9M96.6 25.9Q83.1 34.4 86.6 50.0M86.6 50.0Q71.4 54.8 70.7 70.7M70.7 70.7Q54.8 71.4 50.0 86.6M50.0 86.6Q34.4 83.1 25.9 96.6M25.9 96.6Q11.7 89.2 0.0 100.0" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" />
                 </svg>
-                <span class="ph-display ph-flip-title">Jen pavučina</span>
-                <span class="ph-flip-text">Tady nic není. Aspoň si pavouk nestěžuje.</span>
+                <span class="ph-sr-only">Jen pavučina.</span>
                 break;
         }
-        if (result?.Preview == true)
+        if (result is { Preview: true, Outcome: not HallFlipOutcome.Cobweb })
         {
             <span class="ph-flip-preview">Náhled pro admina – nic se nepřidělilo.</span>
         }

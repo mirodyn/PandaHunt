@@ -107,8 +107,32 @@ public sealed class HallFrames(
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         return await db.BadgeWindows.AsNoTracking()
             .Where(w => w.StartsAtUtc <= now && now < w.EndsAtUtc)
-            .OrderBy(w => w.StartsAtUtc)
+            .OrderByDescending(w => w.StartsAtUtc) // a manually opened window wins over an older overlapping one
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>Admin tool: opens a window for <paramref name="kind"/> right now (for testing or a surprise).</summary>
+    public async Task OpenNowAsync(BadgeKind kind, int minutes = WindowMinutes, CancellationToken cancellationToken = default)
+    {
+        if (!Badges.Collectable.Contains(kind))
+            throw new ArgumentException("This badge can't be found in the Hall of Fame.", nameof(kind));
+
+        await EnsureTodayAsync(cancellationToken);
+        var now = time.GetUtcNow().UtcDateTime;
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        db.BadgeWindows.Add(new BadgeWindow { StartsAtUtc = now, EndsAtUtc = now.AddMinutes(Math.Clamp(minutes, 1, 24 * 60)), Kind = kind });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Admin tool: ends every window that is open right now.</summary>
+    public async Task CloseOpenAsync(CancellationToken cancellationToken = default)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        var open = await db.BadgeWindows.Where(w => w.StartsAtUtc <= now && now < w.EndsAtUtc).ToListAsync(cancellationToken);
+        foreach (var window in open)
+            window.EndsAtUtc = now;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Today's windows (drawn if they aren't yet) and the last <paramref name="pastDays"/> days, newest first.</summary>

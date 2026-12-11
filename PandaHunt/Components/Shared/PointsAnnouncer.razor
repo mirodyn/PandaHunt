@@ -8,6 +8,7 @@
 @inject Scoreboard Scoreboard
 @inject TaskStars Stars
 @inject Teams Teams
+@inject Badges Badges
 @inject IDialogService Dialogs
 
 @code {
@@ -47,7 +48,8 @@
             var unseen = await Scoreboard.GetUnseenAsync(playerId);
             var newStars = await Stars.GetUnannouncedAsync(playerId);
             var losses = await Stars.GetUnseenLossesAsync(playerId);
-            if (unseen.Count == 0 && newStars.Count == 0 && losses.Count == 0)
+            var newBadges = await Badges.GetUnseenAsync(playerId);
+            if (unseen.Count == 0 && newStars.Count == 0 && losses.Count == 0 && newBadges.Count == 0)
                 return;
 
             showing = true;
@@ -65,6 +67,21 @@
                 await dialog.Result;
                 await Scoreboard.MarkSeenAsync(playerId, unseen.Select(e => e.Id));
                 await Stars.MarkAnnouncedAsync(playerId, newStars);
+            }
+
+            if (newBadges.Count > 0)
+            {
+                var badgeParameters = new DialogParameters<BadgeAwardedDialog> { { d => d.Kinds, newBadges } };
+                var badgeDialog = await Dialogs.ShowAsync<BadgeAwardedDialog>("Odznaky", badgeParameters, new DialogOptions
+                {
+                    NoHeader = true,
+                    MaxWidth = MaxWidth.ExtraSmall,
+                    FullWidth = true,
+                    CloseOnEscapeKey = true,
+                    BackdropClick = true,
+                });
+                await badgeDialog.Result;
+                await Badges.MarkSeenAsync(playerId, newBadges);
             }
 
             if (losses.Count > 0)

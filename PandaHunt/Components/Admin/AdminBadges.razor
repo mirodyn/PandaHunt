@@ -1,6 +1,7 @@
 @* Hall of Fame badges: when the badge picture gives a badge (today's random windows and the last week). *@
 @inject HallFrames Frames
 @inject GameSchedule Schedule
+@inject ISnackbar Snackbar
 
 <section class="ph-admin-section">
     <h2 class="ph-display">Odznaky v Síni slávy</h2>
@@ -10,6 +11,20 @@
         @HallFrames.WindowsPerDay okna po @HallFrames.WindowMinutes minutách mezi @HallFrames.FirstHour:00 a @HallFrames.LastHour:00,
         každé s jiným odznakem. Mimo okno obraz řekne „vrať se později“. Admini si obrazy můžou vyzkoušet, nic ale nezískají.
     </p>
+
+    <h3 class="ph-display">Spustit okno ručně</h3>
+    <p>Okno se otevře hned a platí i vedle losovaných oken (nově spuštěné má přednost).</p>
+    <MudSelect T="BadgeKind" @bind-Value="kind" Label="Odznak" Variant="Variant.Outlined" Class="ph-admin-narrow">
+        @foreach (var k in Badges.Collectable)
+        {
+            <MudSelectItem Value="k">@Badges.Info(k).Title</MudSelectItem>
+        }
+    </MudSelect>
+    <MudNumericField T="int" @bind-Value="minutes" Label="Délka (minuty)" Min="1" Max="1440" Variant="Variant.Outlined" Class="ph-admin-narrow mt-2" />
+    <div class="mt-3">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenAsync" Disabled="busy">Spustit okno teď</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="CloseAsync" Disabled="busy">Ukončit běžící okna</MudButton>
+    </div>
 
     @if (windows is null)
     {
@@ -41,5 +56,33 @@
 @code {
     private IReadOnlyList<BadgeWindowView>? windows;
 
+    private BadgeKind kind = Badges.Collectable[0];
+    private int minutes = HallFrames.WindowMinutes;
+    private bool busy;
+
     protected override async Task OnInitializedAsync() => windows = await Frames.GetRecentAsync();
+
+    private async Task OpenAsync()
+    {
+        busy = true;
+        try
+        {
+            await Frames.OpenNowAsync(kind, minutes);
+            windows = await Frames.GetRecentAsync();
+            Snackbar.Add($"Okno „{Badges.Info(kind).Title}“ běží.", Severity.Success);
+        }
+        finally { busy = false; }
+    }
+
+    private async Task CloseAsync()
+    {
+        busy = true;
+        try
+        {
+            await Frames.CloseOpenAsync();
+            windows = await Frames.GetRecentAsync();
+            Snackbar.Add("Běžící okna ukončena.", Severity.Info);
+        }
+        finally { busy = false; }
+    }
 }

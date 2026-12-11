@@ -15,9 +15,13 @@ public sealed record UserRow(
     int MessageCount,
     string PlayerId,
     string? TeamName,
-    bool GoldenPanda = false);
+    IReadOnlySet<BadgeKind>? Given = null)
+{
+    /// <summary>The badges an admin gave this player (see <see cref="Badges.AdminGiven"/>).</summary>
+    public IReadOnlySet<BadgeKind> GivenBadges => Given ?? new HashSet<BadgeKind>();
+}
 
-public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin, bool GoldenPanda = false);
+public sealed record UserEdit(string Id, string UserName, string Email, string? NewPassword, bool IsAdmin, IReadOnlySet<BadgeKind>? Given = null);
 
 /// <summary>
 /// Player management for the admin page. Each call uses its own scope, so a long-lived admin page
@@ -47,13 +51,20 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
                 MessageCount = db.Messages.Count(m => m.AuthorId == u.Id),
                 u.PlayerId,
                 TeamName = u.Player!.IsTeam ? u.Player.Name : null,
-                GoldenPanda = db.PlayerBadges.Any(b => b.PlayerId == u.PlayerId && b.Kind == BadgeKind.GoldenPanda),
             })
             .ToListAsync();
 
+        var given = (await db.PlayerBadges.AsNoTracking()
+                .Where(b => Badges.AdminGiven.Contains(b.Kind))
+                .Select(b => new { b.PlayerId, b.Kind })
+                .ToListAsync())
+            .GroupBy(b => b.PlayerId)
+            .ToDictionary(g => g.Key, g => (IReadOnlySet<BadgeKind>)g.Select(b => b.Kind).ToHashSet());
+
         return users
             .Select(u => new UserRow(u.Id, u.UserName ?? "", u.Email, u.RegisteredAtUtc, u.IsAdmin,
-                bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName, u.GoldenPanda))
+                bootstrap.IsConfiguredAdmin(u.Email), u.MessageCount, u.PlayerId, u.TeamName,
+                given.GetValueOrDefault(u.PlayerId)))
             .ToList();
     }
 
@@ -119,7 +130,10 @@ public sealed class UserAdministration(IServiceScopeFactory scopes, AdminBootstr
         }
 
         if (errors.Count == 0)
-            await badges.SetAsync(user.PlayerId, BadgeKind.GoldenPanda, edit.GoldenPanda); // refreshes open pages itself
+        {
+            foreach (var kind in Badges.AdminGiven)
+                await badges.SetAsync(user.PlayerId, kind, edit.Given?.Contains(kind) == true); // refreshes open pages itself
+        }
 
         if (errors.Count == 0 && edit.IsAdmin)
             await starRecount.RecountAllAsync(); // an admin isn't a player: their stars pass to the next in line

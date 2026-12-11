@@ -41,7 +41,7 @@
         }
         else
         {
-            <p class="ph-acc-hint">Každý odznak si můžeš zapnout nebo vypnout. Vypnutý odznak ti zůstane, jen ho nikdo neuvidí u tvého jména.</p>
+            <p class="ph-acc-hint">Vedle jména můžeš mít zapnuté nejvýše @Badges.MaxActive odznaky (teď @myBadges.Count(b => b.Visible)). Vypnutý odznak ti zůstane, jen ho nikdo neuvidí u tvého jména. Nový odznak jiný nenahradí, najdeš ho tady.</p>
             <ul class="ph-acc-badges">
                 @foreach (var owned in myBadges)
                 {
@@ -51,6 +51,7 @@
                         <span class="ph-acc-badge-text"><strong>@info.Title</strong><br />@info.Description</span>
                         <MudSwitch T="bool" Value="owned.Visible" ValueChanged="visible => SetBadgeAsync(owned.Kind, visible)"
                                    Color="Color.Primary" Class="ph-acc-badge-switch"
+                                   Disabled="@(!owned.Visible && myBadges.Count(b => b.Visible) >= Badges.MaxActive)"
                                    aria-label="@($"Zobrazovat odznak {info.Title}")" />
                     </li>
                 }

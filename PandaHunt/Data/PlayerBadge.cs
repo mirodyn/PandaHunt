@@ -26,6 +26,9 @@ public enum BadgeKind
 
     /// <summary>A golden key. Found in the Hall of Fame.</summary>
     Key,
+
+    /// <summary>"Old School Výrostek": a dark bottle. For advanced age.</summary>
+    OldSchool,
 }
 
 /// <summary>A badge an admin gave to a player. A team shares a player, so it shares the badge.</summary>
@@ -38,6 +41,9 @@ public class PlayerBadge
     public BadgeKind Kind { get; set; }
 
     public DateTime GrantedAtUtc { get; set; }
+
+    /// <summary>Has the player already been shown the "you got a badge" popup for it?</summary>
+    public bool Seen { get; set; }
 }
 
 /// <summary>A badge the player has switched off in their profile: owned, but not shown next to their name.</summary>

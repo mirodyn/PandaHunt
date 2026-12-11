@@ -661,6 +661,25 @@ a {
     font-size: 6rem;
 }
 
+/* The badge(s) of a "you got a badge" popup (BadgeIcon is sized by its own height rule, so it is set here). */
+.ph-award-badges {
+    display: flex;
+    justify-content: center;
+    gap: 0.8rem;
+}
+
+    .ph-award-badges .ph-badge-svg {
+        display: block;
+        width: auto;
+        height: 6.5rem;
+    }
+
+.ph-award-list .ph-badge-svg {
+    display: block;
+    width: auto;
+    height: 1.6rem;
+}
+
 .ph-award-sub {
     margin: 0.2rem 0 0;
     font-size: 1.1rem;

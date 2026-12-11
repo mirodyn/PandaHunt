@@ -48,7 +48,7 @@ else
                     <button type="button" class="ph-list-main" @onclick="() => EditAsync(row)" aria-label="@($"Otevřít {row.UserName}")">
                         <span class="ph-list-title">
                             <strong>@row.UserName</strong>
-                            <BadgeList Kinds="@(row.GoldenPanda ? [BadgeKind.GoldenPanda] : null)" />
+                            <BadgeList Kinds="@(Badges.Sorted(row.GivenBadges))" />
                             @if (row.IsAdmin)
                             {
                                 <span class="ph-pill on ph-pill-small">admin</span>

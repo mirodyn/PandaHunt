@@ -573,6 +573,9 @@ namespace PandaHunt.Data.Migrations
                     b.Property<DateTime>("GrantedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Seen")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("PlayerId", "Kind");
 
                     b.ToTable("PlayerBadges");

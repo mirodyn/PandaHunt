@@ -1,0 +1,37 @@
+@* "You got a badge!" popup. Shown by PointsAnnouncer for badges the player hasn't been shown yet. *@
+
+<MudDialog Class="ph-award-dialog">
+    <DialogContent>
+        <div class="ph-award">
+            <div class="ph-award-amount ph-award-badges">
+                @foreach (var kind in Kinds)
+                {
+                    <BadgeIcon Kind="kind" />
+                }
+            </div>
+            <p class="ph-display ph-award-title">@(Kinds.Count == 1 ? "Získáváš odznak!" : $"Získáváš {Kinds.Count} {CzechText.Plural(Kinds.Count, "odznak", "odznaky", "odznaků")}!")</p>
+
+            <ul class="ph-award-list ph-award-list-small">
+                @foreach (var kind in Kinds)
+                {
+                    var info = Badges.Info(kind);
+                    <li>
+                        <strong><BadgeIcon Kind="kind" /></strong>
+                        <span><b>@info.Title</b> – @info.Description</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="() => Dialog.Close()">Super!</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BadgeKind> Kinds { get; set; } = [];
+}
