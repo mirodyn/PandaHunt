@@ -111,7 +111,7 @@
     public async Task<PandaReply> PandaClicked()
     {
         if (pester is null)
-            return new PandaReply(PandaTalk.Phrases[0], false);
+            return new PandaReply(PandaTalk.Greeting, false);
 
         var (text, annoyed, chainFinished) = pester.Clicked();
 

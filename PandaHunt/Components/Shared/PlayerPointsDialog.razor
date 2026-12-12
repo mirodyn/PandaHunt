@@ -1,21 +1,66 @@
-@* Anyone's point log, opened from the leaderboard: the stars they hold and how they got (and lost) their points. *@
+@* Anyone's point log, opened from the leaderboard: the stars they hold and how they got (and lost) their points.
+   Next to the name: the badges they show (a team: "number one" if it leads); the button in the corner lists all their badges. *@
 @inject Scoreboard Scoreboard
 @inject TaskStars Stars
+@inject Badges Badges
 
 <MudDialog>
     <TitleContent>
         <div class="ph-player-title">
-            <span class="ph-display ph-player-name">@Player.PlayerName</span>
-            @if (IsMe)
+            <div class="ph-player-title-main">
+                <span class="ph-display ph-player-name">@Player.PlayerName</span>
+                <BadgeList Kinds="Shown" />
+                @if (IsMe)
+                {
+                    <span class="ph-pill ph-pill-small">ty</span>
+                }
+            </div>
+            @if (HasAnyBadge)
             {
-                <span class="ph-pill ph-pill-small">ty</span>
+                <MudIconButton Icon="@(showAll ? Icons.Material.Filled.ArrowBack : Icons.Material.Filled.WorkspacePremium)"
+                               Size="Size.Medium" Class="ph-player-badges-btn"
+                               Title="@(showAll ? "Zpět na body" : "Všechny odznaky")"
+                               aria-label="@(showAll ? "Zpět na body" : "Všechny odznaky")"
+                               OnClick="() => showAll = !showAll" />
             }
         </div>
     </TitleContent>
     <DialogContent>
+        @if (showAll)
+        {
+            @* Every badge the player has, also the ones they have switched off (not shown next to their name), as tiles. *@
+            @foreach (var section in AllBadges)
+            {
+                <section class="ph-pbadges">
+                    @if (section.Title is not null)
+                    {
+                        <h3 class="ph-display ph-pbadges-title">@section.Title</h3>
+                    }
+                    <ul>
+                        @foreach (var owned in section.Badges)
+                        {
+                            var info = Badges.Info(owned.Kind);
+                            <li>
+                                <span class="ph-pbadge-icon"><BadgeIcon Kind="owned.Kind" /></span>
+                                <strong class="ph-pbadge-name">@info.Title</strong>
+                                <span class="ph-pbadge-desc">@info.Description</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        }
+        else
+        {
         @if (Player.IsTeam)
         {
-            <p class="ph-player-members">Tým: @string.Join(", ", Player.Members!.Select(m => m.Name))</p>
+            <p class="ph-player-members">
+                Tým:
+                @foreach (var member in Player.Members!)
+                {
+                    <span class="ph-player-member">@member.Name<BadgeList Kinds="ShownOf(member.UserId)" /></span>
+                }
+            </p>
         }
         <div class="ph-player-summary">
             <PointsBadge Value="Player.Total" Class="ph-display ph-player-total" />
@@ -45,6 +90,7 @@
                 <PointsHistory Entries="history" MaxHeight="min(22rem, 50vh)" />
             }
         }
+        }
     </DialogContent>
     <DialogActions>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Dialog.Close()">Zavřít</MudButton>
@@ -62,11 +108,44 @@
     [Parameter]
     public bool IsMe { get; set; }
 
+    private sealed record BadgeSection(string? Title, IReadOnlyList<OwnedBadge> Badges);
+
     private IReadOnlyList<PointEntryView>? history;
     private IReadOnlyList<HeldStar>? stars;
+    private readonly Dictionary<string, IReadOnlyList<OwnedBadge>> owned = []; // by login (user id)
+    private bool showAll;
+
+    /// <summary>A team that leads the leaderboard wears the "number one" badge itself (its members don't).</summary>
+    private bool TeamLeads => Player.IsTeam && Player.Rank == 1 && Player.Total > 0;
+
+    /// <summary>The badges next to the name: a single player's shown badges, or the team's "number one".</summary>
+    private IReadOnlyList<BadgeKind>? Shown =>
+        Player.IsTeam ? (TeamLeads ? [BadgeKind.NumberOne] : null)
+        : Player.Members is [{ } only] ? ShownOf(only.UserId) : null;
+
+    private IReadOnlyList<BadgeKind>? ShownOf(string userId) =>
+        owned.TryGetValue(userId, out var list) ? list.Where(b => b.Visible).Select(b => b.Kind).ToList() : null;
+
+    private bool HasAnyBadge => TeamLeads || owned.Values.Any(list => list.Count > 0);
+
+    private IReadOnlyList<BadgeSection> AllBadges
+    {
+        get
+        {
+            var sections = new List<BadgeSection>();
+            if (TeamLeads)
+                sections.Add(new BadgeSection("Tým", [new OwnedBadge(BadgeKind.NumberOne, true)]));
+            foreach (var member in Player.Members ?? [])
+                if (owned.TryGetValue(member.UserId, out var list) && list.Count > 0)
+                    sections.Add(new BadgeSection(Player.IsTeam ? member.Name : null, list));
+            return sections;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        foreach (var member in Player.Members ?? [])
+            owned[member.UserId] = await Badges.GetOwnedAsync(member.UserId);
         history = await Scoreboard.GetPlayerHistoryAsync(Player.PlayerId);
         stars = await Stars.GetHeldAsync(Player.PlayerId);
     }

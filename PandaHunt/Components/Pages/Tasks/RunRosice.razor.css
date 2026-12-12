@@ -1,0 +1,11 @@
+/* The 3D viewer: a square-ish window, white, no frame. */
+.rr-stage {
+    background: #fff;
+}
+
+    .rr-stage ::deep model-viewer {
+        display: block;
+        width: 100%;
+        height: min(70vh, 26rem);
+        --poster-color: transparent;
+    }

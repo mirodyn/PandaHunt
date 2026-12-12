@@ -1,7 +1,87 @@
 .ph-player-title {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ph-player-title-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.25rem;
+    min-width: 0;
+}
+
+.ph-player-title ::deep .ph-player-badges-btn {
+    flex: none;
+    margin: -0.25rem -0.5rem 0 0;
+}
+
+/* A teammate: the nickname with their own shown badges. */
+.ph-player-member {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 0.6rem;
+}
+
+    .ph-player-member ::deep .ph-badges {
+        margin-left: 0.2rem;
+    }
+
+    .ph-player-member ::deep .ph-badge-svg {
+        height: 1.1em;
+    }
+
+/* The list of all badges of the player. */
+.ph-pbadges {
+    margin-bottom: 1rem;
+}
+
+.ph-pbadges-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+/* Tiles: the badge picture on top, its name and what it is for underneath. */
+.ph-pbadges ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.6rem;
+}
+
+.ph-pbadges li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.8rem 0.5rem;
+    border: 3px solid #000;
+    text-align: center;
+    line-height: 1.25;
+}
+
+.ph-pbadge-icon {
+    display: inline-flex;
+}
+
+    .ph-pbadge-icon ::deep .ph-badge-svg {
+        display: block;
+        width: auto;
+        height: 4rem;
+    }
+
+.ph-pbadge-name {
+    font-size: 0.95rem;
+}
+
+.ph-pbadge-desc {
+    color: #555;
+    font-size: 0.75rem;
 }
 
 .ph-player-name {

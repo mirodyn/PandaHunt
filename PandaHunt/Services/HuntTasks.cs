@@ -3,9 +3,9 @@ using PandaHunt.Data;
 
 namespace PandaHunt.Services;
 
-public sealed record HuntTaskView(int Id, string Name, string Type, DateTimeOffset? OpensAt, string? Link, int CompletedCount);
+public sealed record HuntTaskView(int Id, string Name, string Type, DateTimeOffset? OpensAt, string? Link, int CompletedCount, bool IsLocked = false);
 
-public sealed record TaskEdit(int Id, string Name, string Type, DateTimeOffset? OpensAt, string? Link);
+public sealed record TaskEdit(int Id, string Name, string Type, DateTimeOffset? OpensAt, string? Link, bool IsLocked = false);
 
 /// <summary>
 /// The hunt's tasks and who has finished them. Connected pages are notified on every change
@@ -22,7 +22,7 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         var tasks = await db.HuntTasks
             .AsNoTracking()
-            .Select(t => new HuntTaskView(t.Id, t.Name, t.Type, t.OpensAt, t.Link, db.TaskCompletions.Count(c => c.TaskId == t.Id)))
+            .Select(t => new HuntTaskView(t.Id, t.Name, t.Type, t.OpensAt, t.Link, db.TaskCompletions.Count(c => c.TaskId == t.Id), t.IsLocked))
             .ToListAsync(cancellationToken);
 
         // Sorted here: SQLite can't order by DateTimeOffset, and there are only a handful of tasks.
@@ -103,6 +103,7 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
             task.Type = type;
             task.OpensAt = edit.OpensAt;
             task.Link = link;
+            task.IsLocked = edit.IsLocked;
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -119,6 +120,16 @@ public sealed class HuntTasks(IDbContextFactory<AppDbContext> dbFactory, TimePro
         Changed?.Invoke();
         scoreboard.NotifyChanged(); // the task's stars are gone from their holders' scores
     }
+
+    /// <summary>Is the task locked for maintenance right now? (A fresh look at the database, for the checks that guard the actions.)</summary>
+    public async Task<bool> IsLockedAsync(int taskId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.HuntTasks.AsNoTracking().AnyAsync(t => t.Id == taskId && t.IsLocked, cancellationToken);
+    }
+
+    /// <summary>Tells connected pages that something about the tasks changed (after a reset of players' progress).</summary>
+    public void NotifyChanged() => Changed?.Invoke();
 
     /// <summary>The task whose <see cref="HuntTask.Link"/> is this address (a task page asking "which task am I?").</summary>
     public async Task<HuntTaskView?> FindByLinkAsync(string path, CancellationToken cancellationToken = default) =>

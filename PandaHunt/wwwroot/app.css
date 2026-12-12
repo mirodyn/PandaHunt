@@ -153,6 +153,30 @@ a {
     }
 }
 
+/* Hazard stripes (a task locked for maintenance): yellow and black, like a roadworks barrier. */
+.ph-hazard-bar {
+    height: 1.1rem;
+    background: repeating-linear-gradient(-45deg, var(--ph-gold) 0 0.9rem, #000 0.9rem 1.8rem);
+}
+
+.ph-locked {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin: 0.5rem 0 1rem;
+    text-align: center;
+}
+
+.ph-locked-title {
+    margin: 0;
+    font-size: 2.4rem;
+    line-height: 1;
+}
+
+.ph-locked-text {
+    margin: 0;
+}
+
 /* A boxed note at the top of a card (admin previews, "hunt is over", ...). */
 .ph-banner {
     margin: 1rem 0 0;

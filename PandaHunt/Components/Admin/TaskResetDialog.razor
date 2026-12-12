@@ -1,0 +1,90 @@
+@* Put players back to the start of a task (maintenance, a bug, a broken stop...). *@
+@inject TaskResets Resets
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        @if (states is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (states.Count == 0)
+        {
+            <MudText>Nikdo tenhle úkol ještě nezačal.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">
+                Reset smaže postup hráče v úkolu a fajfku na Lovu, hráč začne od začátku. Hvězdy úkolu se přepočítají.
+            </MudText>
+            <MudCheckBox T="bool" @bind-Value="removePoints" Color="Color.Primary"
+                         Label="Odebrat i body, které za tenhle úkol dostal(a)" />
+            <MudText Typo="Typo.caption" Class="mb-2">
+                Bez zaškrtnutí body zůstanou a při opakování se nepřidají podruhé.
+            </MudText>
+
+            <ul class="ph-list">
+                @foreach (var state in states)
+                {
+                    <li class="ph-list-row">
+                        <div class="ph-list-main">
+                            <span class="ph-list-title"><strong>@state.PlayerName</strong></span>
+                            <span class="ph-list-sub">@state.Summary</span>
+                        </div>
+                        <span class="ph-list-end">
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="busy"
+                                       OnClick="() => ResetAsync([state])">Resetovat</MudButton>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (states is { Count: > 1 })
+        {
+            <MudButton Variant="Variant.Outlined" Disabled="busy" OnClick="() => ResetAsync(states)">Resetovat všechny (@states.Count)</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Dialog.Close()">Hotovo</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public int TaskId { get; set; }
+
+    private IReadOnlyList<TaskPlayerState>? states;
+    private bool removePoints;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync() => states = await Resets.GetStatesAsync(TaskId);
+
+    private async Task ResetAsync(IReadOnlyList<TaskPlayerState> who)
+    {
+        var names = who.Count == 1 ? $"„{who[0].PlayerName}“" : $"všech {who.Count} hráčů";
+        var points = removePoints ? "Body za tenhle úkol se jim odeberou." : "Body, které už dostali, zůstanou.";
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Resetovat úkol",
+            $"Opravdu vrátit {names} na začátek úkolu? {points} Nejde to vrátit.",
+            yesText: "Resetovat",
+            cancelText: "Zrušit");
+        if (confirmed != true)
+            return;
+
+        busy = true;
+        try
+        {
+            await Resets.ResetAsync(TaskId, who.Select(s => s.PlayerId), removePoints);
+            Snackbar.Add(who.Count == 1 ? "Hráč resetován." : $"Resetováno hráčů: {who.Count}.", Severity.Success);
+            states = await Resets.GetStatesAsync(TaskId);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

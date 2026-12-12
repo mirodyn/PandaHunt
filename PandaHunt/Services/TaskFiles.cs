@@ -10,7 +10,8 @@ public sealed record TaskFile(string Name, string ContentType, int Phase, string
 
 /// <summary>The files of one task page, kept in the TaskAssets folder (NOT in wwwroot, which anybody can read).</summary>
 /// <param name="IsPuzzle">A puzzle (hádanka) page: files open by the hints bought, not by web hunt phases.</param>
-public sealed record TaskFileSet(string PageLink, IReadOnlyList<TaskFile> Files, bool IsPuzzle = false);
+/// <param name="IsPlain">A page of its own (neither web hunt nor puzzle): its files open as soon as the task is active.</param>
+public sealed record TaskFileSet(string PageLink, IReadOnlyList<TaskFile> Files, bool IsPuzzle = false, bool IsPlain = false);
 
 /// <summary>
 /// Pictures, sounds and downloads that belong to a task page. They are served by <see cref="TaskFiles.MapTaskFileEndpoints"/>
@@ -47,6 +48,12 @@ public static class TaskFiles
             new("hadanka-horizontal.svg", "image/svg+xml", 0),
             new("tisk.pdf", "application/pdf", 0, "tisk.pdf"),
         ], IsPuzzle: true),
+
+        // Tasks/RunRosice (page: Components/Pages/Tasks/RunRosice.razor): the 3D model of the first stop.
+        ["venku-1"] = new("/lov/venku-1",
+        [
+            new("zimak.glb", "model/gltf-binary", 0),
+        ], IsPlain: true),
     };
 
     /// <summary>The address of a file, for &lt;img src&gt; and links.</summary>
@@ -66,14 +73,18 @@ public static class TaskFiles
                     // Same rule as the page itself (TaskShell): the task must be active, otherwise "not found".
                     var task = await tasks.FindByLinkAsync(fileSet.PageLink, http.RequestAborted);
                     var active = task is { OpensAt: { } opens } && schedule.Now >= opens && (schedule.IsHuntOpen || schedule.IsHuntOver);
-                    if (task is null || !active)
+                    if (task is null || !active || task.IsLocked) // locked for maintenance: no files either
                         return Results.NotFound();
 
                     var playerId = await teams.GetPlayerIdAsync(http.User, http.RequestAborted);
                     if (playerId is null)
                         return Results.NotFound();
 
-                    if (fileSet.IsPuzzle)
+                    if (fileSet.IsPlain)
+                    {
+                        // Nothing more to check: the task is active and the player is logged in (above).
+                    }
+                    else if (fileSet.IsPuzzle)
                     {
                         var puzzle = await puzzles.GetStateAsync(task.Id, playerId, http.RequestAborted);
                         if (!puzzle.Started || puzzle.HintsUsed < taskFile.Hint)

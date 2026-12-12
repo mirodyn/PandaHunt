@@ -43,6 +43,9 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     /// <summary>Raised after someone solves a puzzle (a solved player's leaderboard reloads).</summary>
     public event Action? Changed;
 
+    /// <summary>Tells open pages to reload (after an admin reset someone's progress).</summary>
+    public void NotifyChanged() => Changed?.Invoke();
+
     public sealed record SubmitResult(AnswerOutcome Outcome, PuzzleState State, TimeSpan RetryAfter = default);
 
     /// <summary>What the player gets for solving with this many hints taken: the full points minus the prices of the hints used.</summary>
@@ -81,6 +84,9 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     /// <summary>The Start button: stores the server time (the clock for the stars runs from here). Pressing it again changes nothing.</summary>
     public async Task<PuzzleState> StartAsync(int taskId, string playerId, CancellationToken cancellationToken = default)
     {
+        if (await tasks.IsLockedAsync(taskId, cancellationToken))
+            return await GetStateAsync(taskId, playerId, cancellationToken); // locked for maintenance: nothing starts
+
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -103,6 +109,9 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     /// <summary>Buys the next hint. Only the next one in order can be bought (asking for another number changes nothing).</summary>
     public async Task<PuzzleState> RevealHintAsync(int taskId, string playerId, int hint, CancellationToken cancellationToken = default)
     {
+        if (await tasks.IsLockedAsync(taskId, cancellationToken))
+            return await GetStateAsync(taskId, playerId, cancellationToken); // locked for maintenance: no hints are bought
+
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -134,6 +143,9 @@ public sealed class Puzzles(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     public async Task<SubmitResult> SubmitAsync(
         HuntTaskView task, string playerId, string answer, Func<string, bool> check, IReadOnlyList<int> hintPrices, CancellationToken cancellationToken = default)
     {
+        if (await tasks.IsLockedAsync(task.Id, cancellationToken))
+            return new(AnswerOutcome.NotAllowed, await GetStateAsync(task.Id, playerId, cancellationToken)); // locked for maintenance
+
         SubmitResult result;
         int hintsUsed;
         await gate.WaitAsync(cancellationToken);

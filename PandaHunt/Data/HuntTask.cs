@@ -22,4 +22,10 @@ public class HuntTask
     /// see Components/Pages/Tasks) or an external https:// address. Null = no page yet.
     /// </summary>
     public string? Link { get; set; }
+
+    /// <summary>
+    /// Locked for maintenance (something physical needs the organiser): players can't open or play the task, its tile on /lov
+    /// shows hazard stripes. Admins can still open it. Nothing is lost: progress stays and continues when it is unlocked.
+    /// </summary>
+    public bool IsLocked { get; set; }
 }

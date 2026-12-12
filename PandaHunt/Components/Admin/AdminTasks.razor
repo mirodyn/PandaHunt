@@ -37,6 +37,10 @@
                     <button type="button" class="ph-list-main" @onclick="() => EditAsync(task)" aria-label="@($"Otevřít {task.Name}")">
                         <span class="ph-list-title">
                             <strong>@task.Name</strong>
+                            @if (task.IsLocked)
+                            {
+                                <span class="ph-pill on ph-pill-small" title="Hráči úkol teď neotevřou">zamčeno</span>
+                            }
                             @if (task.Link is null && task.OpensAt is { } opens && Schedule.Now >= opens)
                             {
                                 <span class="ph-pill on ph-pill-small" title="Úkol je aktivní, ale hráči ho nemají kde otevřít">chybí stránka!</span>
@@ -102,6 +106,9 @@
             case "completions" when task is not null:
                 await CompletionsAsync(task);
                 break;
+            case "reset" when task is not null:
+                await ResetAsync(task);
+                break;
             case "delete" when task is not null:
                 await DeleteAsync(task);
                 break;
@@ -109,6 +116,13 @@
                 Snackbar.Add(task is null ? "Úkol přidán." : "Úkol upraven.", Severity.Success);
                 break;
         }
+    }
+
+    private async Task ResetAsync(HuntTaskView task)
+    {
+        var parameters = new DialogParameters<TaskResetDialog> { { d => d.TaskId, task.Id } };
+        await Dialogs.ShowAsync<TaskResetDialog>($"Resetovat hráče: {task.Name}", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
     }
 
     private async Task CompletionsAsync(HuntTaskView task)

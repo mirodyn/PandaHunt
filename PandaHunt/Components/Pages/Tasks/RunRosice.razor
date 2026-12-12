@@ -1,0 +1,61 @@
+@page "/lov/venku-1"
+@attribute [TaskPage("RosiceRun", "venku")]
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@*
+    TASK "RosiceRun" (outdoor hunt), first try-out: only the 3D model of the first stop, no answer yet.
+    The design notes and the source files are in Tasks/RunRosice/. The model (zimak.glb) is not in wwwroot but in
+    TaskAssets/venku-1, served by Services/TaskFiles.cs once the task is active. It is shown by Google's <model-viewer>
+    (wwwroot/lib/model-viewer, version 4.0.0, BSD-3-Clause), loaded only on this page. Rotating and zooming happen in the
+    player's browser, the server only sends the file.
+    The address is neutral on purpose (players see it): in Administrace → Úkoly pick this task ("RosiceRun") for a month.
+*@
+
+<TaskShell Context="task">
+    <div class="rr-stage">
+        <model-viewer src="@TaskFiles.Url(SetKey, "zimak.glb")"
+                      alt="Trojrozměrný model místa. Otáčej ho prstem nebo myší, přibližuj dvěma prsty nebo kolečkem."
+                      camera-controls
+                      camera-orbit="35deg 50deg auto"
+                      touch-action="pan-y"
+                      interaction-prompt="auto"
+                      shadow-intensity="0.6"
+                      exposure="0.8"></model-viewer>
+    </div>
+</TaskShell>
+
+@code {
+    /// <summary>The folder in TaskAssets and the key in TaskFiles.Sets.</summary>
+    private const string SetKey = "venku-1";
+
+    private IJSObjectReference? viewer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            // Registers the <model-viewer> element (once per page load; the browser keeps the file cached).
+            viewer = await JS.InvokeAsync<IJSObjectReference>("import", "./lib/model-viewer/model-viewer.min.js");
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser gone.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (viewer is not null)
+                await viewer.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser already gone.
+        }
+    }
+}

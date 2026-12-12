@@ -325,6 +325,30 @@
     font-size: 1.1rem;
 }
 
+/* Locked for maintenance: hazard stripes. The name and the status sit on white plates so they stay readable. */
+.ph-task-locked,
+.ph-task-locked.ph-task-done,
+.ph-task-locked.ph-task-starred {
+    background: repeating-linear-gradient(-45deg, var(--ph-gold) 0 0.9rem, #000 0.9rem 1.8rem);
+    border-color: #000;
+    color: #000;
+    cursor: not-allowed;
+}
+
+    .ph-task-locked .ph-task-name,
+    .ph-task-locked .ph-task-status {
+        align-self: flex-start;
+        padding: 0.1rem 0.4rem;
+        background: #fff;
+        color: #000;
+    }
+
+    .ph-task-locked .ph-task-icons ::deep .mud-icon-root {
+        padding: 0.1rem;
+        background: #fff;
+        color: #000;
+    }
+
 /* Not open yet: dashed and greyed out. */
 .ph-task-planned {
     border-style: dashed;

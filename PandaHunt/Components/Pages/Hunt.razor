@@ -146,7 +146,7 @@ else
                                 var star = StarOf(task, state);
                                 <li>
                                     @* An <a> without href (task not open yet / no page) is just a plain, unclickable tile. *@
-                                    <a class="ph-task @StateClass(state) @StarClass(star)"
+                                    <a class="ph-task @StateClass(state) @StarClass(star) @(task.IsLocked && state != TaskState.Planned ? "ph-task-locked" : null)"
                                        href="@link"
                                        target="@(external ? "_blank" : null)"
                                        rel="@(external ? "noopener" : null)">
@@ -279,8 +279,9 @@ else
         : TaskState.Planned;
 
     // Open and finished tasks lead to their page; admins can also open planned ones to preview them.
+    // A task locked for maintenance can't be opened by players (admins still can).
     private string? OpenLink(HuntTaskView task, TaskState state) =>
-        task.Link is not null && (state != TaskState.Planned || isAdmin) ? task.Link : null;
+        task.Link is not null && (state != TaskState.Planned || isAdmin) && (!task.IsLocked || isAdmin) ? task.Link : null;
 
     // Only finished tasks show their star; without one the tile keeps the default black.
     private StarColor? StarOf(HuntTaskView task, TaskState state) =>
@@ -296,7 +297,7 @@ else
         _ => "ph-task-planned",
     };
 
-    private string StatusText(HuntTaskView task, TaskState state) => state switch
+    private string StatusText(HuntTaskView task, TaskState state) => task.IsLocked && state != TaskState.Planned ? "Údržba" : state switch
     {
         TaskState.Done => "Splněno",
         TaskState.Open => "Nesplněno",

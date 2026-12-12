@@ -93,6 +93,9 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     /// <summary>Stores the server time as the start of the run. Pressing it again (second tab, reload) changes nothing.</summary>
     public async Task<WebHuntState> StartAsync(int taskId, string playerId, CancellationToken cancellationToken = default)
     {
+        if (await tasks.IsLockedAsync(taskId, cancellationToken))
+            return await GetStateAsync(taskId, playerId, cancellationToken); // locked for maintenance: nothing starts
+
         WebHuntState state;
         var started = false;
         await gate.WaitAsync(cancellationToken);
@@ -128,6 +131,8 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
     {
         if (phase is < 1 or > PhaseCount)
             return new(AnswerOutcome.NotAllowed, WebHuntState.None);
+        if (await tasks.IsLockedAsync(task.Id, cancellationToken))
+            return new(AnswerOutcome.NotAllowed, await GetStateAsync(task.Id, playerId, cancellationToken)); // locked for maintenance
 
         SubmitResult result;
         await gate.WaitAsync(cancellationToken);
@@ -183,6 +188,9 @@ public sealed class WebHunt(IDbContextFactory<AppDbContext> dbFactory, TimeProvi
         Changed?.Invoke();
         return result;
     }
+
+    /// <summary>Tells open pages to reload (after an admin reset someone's progress).</summary>
+    public void NotifyChanged() => Changed?.Invoke();
 
     /// <summary>The finished runs of a task, fastest first (admins aren't players and are left out).</summary>
     public async Task<IReadOnlyList<WebHuntResult>> GetLeaderboardAsync(int taskId, CancellationToken cancellationToken = default)

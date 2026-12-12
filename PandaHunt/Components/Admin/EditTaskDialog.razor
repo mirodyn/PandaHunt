@@ -22,6 +22,11 @@
             <DateTimeSetting Label="Aktivní od" @bind-Value="opensAt" HelperText="Prázdné = jen naplánovaný, zatím neaktivní" />
 
             <div>
+                <MudSwitch T="bool" @bind-Value="isLocked" Color="Color.Warning" Label="Zamknout (údržba)" />
+                <MudText Typo="Typo.caption">Hráči úkol neotevřou a dlaždice na Lovu dostane výstražné pruhy. Postup se neztratí. Ty ho otevřít můžeš.</MudText>
+            </div>
+
+            <div>
                 <MudSelect T="string"
                            @bind-Value="selected"
                            Label="Úkol"
@@ -82,6 +87,8 @@
                 <div class="ph-dialog-extra">
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Checklist"
                                Disabled="saving" OnClick="CloseWithCompletions">Kdo splnil</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.RestartAlt"
+                               Disabled="saving" OnClick="CloseWithReset">Resetovat hráče</MudButton>
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteOutline"
                                Disabled="saving" OnClick="CloseWithDelete">Smazat úkol</MudButton>
                 </div>
@@ -109,6 +116,7 @@
     private string? name;
     private string? type;
     private DateTime? opensAt;
+    private bool isLocked;
     private string selected = None;
     private IReadOnlyList<string> errors = [];
     private bool saving;
@@ -118,11 +126,14 @@
         name = EditedTask?.Name;
         type = EditedTask?.Type ?? TaskTypes.Unknown.Key;
         opensAt = Schedule.ToLocal(EditedTask?.OpensAt);
+        isLocked = EditedTask?.IsLocked ?? false;
         selected = TaskPages.Normalize(EditedTask?.Link) ?? None;
         others = (await Tasks.GetAllAsync()).Where(t => t.Id != (EditedTask?.Id ?? 0)).ToList();
     }
 
     private void CloseWithCompletions() => Dialog.Close(AdminRowAction.Close("completions"));
+
+    private void CloseWithReset() => Dialog.Close(AdminRowAction.Close("reset"));
 
     private void CloseWithDelete() => Dialog.Close(AdminRowAction.Close("delete"));
 
@@ -150,7 +161,7 @@
         try
         {
             var link = selected == None ? null : selected;
-            errors = await Tasks.SaveAsync(new TaskEdit(EditedTask?.Id ?? 0, name ?? "", type ?? "", Schedule.FromLocal(opensAt), link));
+            errors = await Tasks.SaveAsync(new TaskEdit(EditedTask?.Id ?? 0, name ?? "", type ?? "", Schedule.FromLocal(opensAt), link, isLocked));
             if (errors.Count == 0)
                 Dialog.Close(DialogResult.Ok(true));
         }

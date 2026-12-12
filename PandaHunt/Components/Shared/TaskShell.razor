@@ -4,6 +4,7 @@
     Otherwise players get the normal "not found" page, so unreleased tasks stay secret even if someone
     guesses the address. Admins can always preview.
 *@
+@implements IDisposable
 @using System.Security.Claims
 @inject HuntTasks Tasks
 @inject Teams Teams
@@ -19,6 +20,19 @@ else if (!CanSee)
     <PageTitle>Nenalezeno · PandaHunt IV</PageTitle>
     <PageShell Title="Tady nic není">
         <p>Tahle stránka neexistuje. A panda tu taky není.</p>
+    </PageShell>
+}
+else if (IsLockedForPlayer)
+{
+    @* Locked for maintenance: players get this instead of the task (it comes back by itself when the admin unlocks it). *@
+    <PageTitle>@Title · PandaHunt IV</PageTitle>
+    <PageShell Title="@Title" BackHref="/lov" BackText="Zpět na lov" CardClass="ph-card-task">
+        <div class="ph-locked" role="status">
+            <div class="ph-hazard-bar" aria-hidden="true"></div>
+            <p class="ph-display ph-locked-title">Probíhá údržba</p>
+            <p class="ph-locked-text">Úkol je dočasně zavřený. Až bude hotovo, otevře se a tvůj postup zůstane.</p>
+            <div class="ph-hazard-bar" aria-hidden="true"></div>
+        </div>
     </PageShell>
 }
 else
@@ -76,17 +90,24 @@ else
 
     private string Title => HuntTask?.Name ?? "Nepřiřazený úkol";
 
+    /// <summary>Locked for maintenance and the viewer is a player (admins still get the page).</summary>
+    private bool IsLockedForPlayer => HuntTask is { IsLocked: true } && !isAdmin && IsActive;
+
     private string? AdminNote =>
-        IsActive ? null
+        HuntTask is { IsLocked: true } && IsActive ? "Úkol je zamčený kvůli údržbě: hráči ho teď otevřít nemůžou, ty ano (jako náhled)."
+        : IsActive ? null
         : HuntTask is null ? "Náhled pro admina – tuhle stránku zatím nemá žádný úkol. Přiřaď ji v Administraci → Úkoly."
         : !IsHuntOn ? "Náhled pro admina – lov ještě nezačal, hráči tuhle stránku nevidí."
         : "Náhled pro admina – úkol ještě není aktivní, hráči tuhle stránku nevidí.";
 
+    private string playerId = "";
+
     protected override async Task OnInitializedAsync()
     {
+        Tasks.Changed += OnTasksChanged;
         var user = (await AuthenticationState).User;
         isAdmin = user.IsInRole(AppRoles.Admin);
-        var playerId = await Teams.GetPlayerIdAsync(user) ?? "";
+        playerId = await Teams.GetPlayerIdAsync(user) ?? "";
 
         var relative = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
         var huntTask = await Tasks.FindByLinkAsync("/" + Uri.UnescapeDataString(relative));
@@ -94,4 +115,23 @@ else
 
         taskContext = new TaskContext(Tasks, huntTask, playerId, done, isAdmin);
     }
+
+    // An admin locked or unlocked the task (or changed it): the open page follows at once.
+    private void OnTasksChanged() => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            var relative = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+            var huntTask = await Tasks.FindByLinkAsync("/" + Uri.UnescapeDataString(relative));
+            var done = huntTask is not null && (await Tasks.GetCompletedTaskIdsAsync(playerId)).Contains(huntTask.Id);
+            taskContext = new TaskContext(Tasks, huntTask, playerId, done, isAdmin);
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Circuit went away while reloading.
+        }
+    });
+
+    public void Dispose() => Tasks.Changed -= OnTasksChanged;
 }

@@ -2,7 +2,8 @@ namespace PandaHunt.Services;
 
 /// <summary>
 /// What the panda on the home page says when someone clicks on her. ===== Edit the texts here. =====
-/// The first <see cref="PatienceClicks"/> clicks get a random <see cref="Phrases"/> line. After that every click
+/// Every run of clicks starts with <see cref="Greeting"/>; the rest of the first <see cref="PatienceClicks"/> clicks get a random
+/// <see cref="Phrases"/> line. After that every click
 /// moves one step along <see cref="AnnoyedChain"/>; reaching its last line costs the player points (once, see
 /// <see cref="PandaPestering"/>). Leaving her alone for <see cref="CalmDown"/> starts the count over.
 /// </summary>
@@ -12,10 +13,12 @@ public static class PandaTalk
 
     public static readonly TimeSpan CalmDown = TimeSpan.FromSeconds(30);
 
-    /// <summary>Random chatter (never the same line twice in a row).</summary>
+    /// <summary>The first line of every run of clicks (the first click on her, and after she has calmed down again).</summary>
+    public const string Greeting = "Ahoj!";
+
+    /// <summary>Random chatter after the greeting (never the same line twice in a row).</summary>
     public static readonly IReadOnlyList<string> Phrases =
     [
-        "Ahoj!",
         "Není tady někde bambus?",
         "Jestli mě hledáš, jsem tady!",
         "Bambus je nejlepší jídlo na světě.",
@@ -60,6 +63,12 @@ public sealed class PesterStreak(TimeProvider time)
             clicks = 0;
         lastClick = now;
         clicks++;
+
+        if (clicks == 1)
+        {
+            lastPhrase = -1;
+            return (PandaTalk.Greeting, false, false); // every run starts with the greeting; only then the chatter is random
+        }
 
         var step = clicks - PandaTalk.PatienceClicks - 1;
         if (step < 0 || PandaTalk.AnnoyedChain.Count == 0)
