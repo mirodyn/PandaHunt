@@ -67,7 +67,7 @@ public sealed class NotificationScheduler(
                 continue;
 
             await DeliverAsync(key, silent || now - Max(opens, huntStart) > MaxLateness,
-                new NotificationMessage("Nový úkol: " + task.Name, "Právě se otevřel nový úkol. Hodně štěstí!", task.Link is { } l && !TaskPages.IsExternal(l) ? l : "/lov", key),
+                new NotificationMessage("Nový úkol: " + task.Name, "Právě se otevřel nový úkol. Hodně štěstí!", "/lov", key), // the hunt page, where the new tile is, not the task itself
                 cancellationToken);
         }
 
