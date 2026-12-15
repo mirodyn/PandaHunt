@@ -18,6 +18,7 @@
 @inject Scoreboard Scoreboard
 @inject TaskStars Stars
 @inject IDialogService Dialogs
+@inject Teams Teams
 @inject TimeProvider Time
 
 <div class="ph-wh @(ShowsPuzzle ? "ph-wh-fill" : null)">
@@ -28,18 +29,24 @@
             {
                 <span class="ph-wh-clock" title="Čas od startu" aria-live="off">
                     <MudIcon Icon="@Icons.Material.Filled.Timer" />
-                    @if (state.Duration is { } final)
-                    {
-                        <span class="ph-display ph-wh-clock-time">@WebHunt.FormatDuration(final)</span>
-                    }
-                    else
-                    {
-                        <span class="ph-display ph-wh-clock-time ph-wh-clock-rough" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatRoughElapsed(TimeSpan.FromMilliseconds(ElapsedMs))</span>
-                    }
+                    <span class="ph-wh-clock-body">
+                        <span class="ph-wh-clock-label">@(state.Duration is not null ? "celkový čas" : "čas od startu")</span>
+                        @if (state.Duration is { } final)
+                        {
+                            <span class="ph-display ph-wh-clock-time">@WebHunt.FormatDuration(final)</span>
+                        }
+                        else
+                        {
+                            <span class="ph-display ph-wh-clock-time ph-wh-clock-rough" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatRoughElapsed(TimeSpan.FromMilliseconds(ElapsedMs))</span>
+                        }
+                    </span>
                 </span>
             }
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="ph-wh-rules-btn"
-                       StartIcon="@Icons.Material.Filled.MenuBook" OnClick="ShowRulesAsync">Pravidla</MudButton>
+            @if (!ShowsResults)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="ph-wh-rules-btn"
+                           StartIcon="@Icons.Material.Filled.MenuBook" OnClick="ShowRulesAsync">Pravidla</MudButton>
+            }
         </div>
     </div>
 
@@ -48,6 +55,9 @@
         <p class="ph-banner ph-wh-banner">Náhled pro admina: nic se neukládá, nápovědy jsou zdarma a po načtení stránky se začíná znovu.</p>
     }
 
+    @* On the result screen the hints are of no use any more ("Zobrazit hádanku" brings them back along with the puzzle). *@
+    @if (!ShowsResults)
+    {
     <ol class="ph-wh-steps" aria-label="Nápovědy">
         @for (var n = 1; n <= Puzzles.HintCount; n++)
         {
@@ -83,8 +93,9 @@
             </li>
         }
     </ol>
+    }
 
-    @if (shownHint is { } shown)
+    @if (shownHint is { } shown && !ShowsResults)
     {
         <section class="pz-hint" aria-label="@($"{shown}. nápověda")">
             <div class="pz-hint-head">
@@ -268,6 +279,9 @@
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The puzzle is on screen (not the results): the page then fills the screen height, see web-hunt.css.</summary>
+    // The solved puzzle's result screen: only the results, no hints or rules around them.
+    private bool ShowsResults => state.Started && !ShowsPuzzle;
+
     private bool ShowsPuzzle => state.Started && (!state.Solved || showPuzzle);
 
     private int earned => Puzzles.PointsFor(state.HintsUsed, HintPrices);
@@ -335,6 +349,18 @@
     {
         if (busy)
             return;
+
+        // A team has one clock: whoever presses Start starts it for everyone, so ask first.
+        if (!Info.IsPreview && await Teams.GetTeamNameAsync(Info.PlayerId) is { } teamName)
+        {
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Spustit čas pro celý tým?",
+                $"Hraješ za tým „{teamName}“. Čas se spustí všem v týmu najednou a nejde zastavit ani vrátit. Začněte až budete připraveni.",
+                yesText: "Spustit",
+                cancelText: "Zatím ne");
+            if (confirmed != true)
+                return;
+        }
 
         busy = true;
         try

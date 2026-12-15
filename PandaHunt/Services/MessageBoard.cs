@@ -49,6 +49,28 @@ public sealed class MessageBoard(IDbContextFactory<AppDbContext> dbFactory, Time
         Changed?.Invoke();
     }
 
+    /// <summary>Removes one message (admin moderation).</summary>
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            await db.Messages.Where(m => m.Id == id).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>Removes every message (admin moderation).</summary>
+    public async Task DeleteAllAsync(CancellationToken cancellationToken = default)
+    {
+        await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            await db.Messages.ExecuteDeleteAsync(cancellationToken);
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>Tells open boards to reload, e.g. after an admin renamed or deleted a player.</summary>
     public void NotifyChanged() => Changed?.Invoke();
 }

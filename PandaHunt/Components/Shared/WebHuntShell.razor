@@ -14,6 +14,7 @@
 @inject TaskStars Stars
 @inject Scoreboard Scoreboard
 @inject IDialogService Dialogs
+@inject Teams Teams
 @inject TimeProvider Time
 
 <div class="ph-wh @(InPhase ? "ph-wh-fill" : null)">
@@ -24,18 +25,24 @@
             {
                 <span class="ph-wh-clock" title="Čas od startu" aria-live="off">
                     <MudIcon Icon="@Icons.Material.Filled.Timer" />
-                    @if (state.Finished && state.Duration is { } final)
-                    {
-                        <span class="ph-display ph-wh-clock-time">@WebHunt.FormatDuration(final)</span>
-                    }
-                    else
-                    {
-                        <span class="ph-display ph-wh-clock-time ph-wh-clock-rough" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatRoughElapsed(TimeSpan.FromMilliseconds(ElapsedMs))</span>
-                    }
+                    <span class="ph-wh-clock-body">
+                        <span class="ph-wh-clock-label">@(state.Finished && state.Duration is not null ? "celkový čas" : "čas od startu")</span>
+                        @if (state.Finished && state.Duration is { } final)
+                        {
+                            <span class="ph-display ph-wh-clock-time">@WebHunt.FormatDuration(final)</span>
+                        }
+                        else
+                        {
+                            <span class="ph-display ph-wh-clock-time ph-wh-clock-rough" data-elapsed-ms="@ElapsedMs">@WebHunt.FormatRoughElapsed(TimeSpan.FromMilliseconds(ElapsedMs))</span>
+                        }
+                    </span>
                 </span>
             }
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="ph-wh-rules-btn"
-                       StartIcon="@Icons.Material.Filled.MenuBook" OnClick="() => ShowRulesAsync()">Pravidla</MudButton>
+            @if (!ShowsResults)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="ph-wh-rules-btn"
+                           StartIcon="@Icons.Material.Filled.MenuBook" OnClick="() => ShowRulesAsync()">Pravidla</MudButton>
+            }
         </div>
     </div>
 
@@ -44,6 +51,9 @@
         <p class="ph-banner ph-wh-banner">Náhled pro admina: nic se neukládá, po načtení stránky se začíná znovu.</p>
     }
 
+    @* On the result screen the phase buttons are replaced by a small "look at the phases again" row below the results. *@
+    @if (!ShowsResults)
+    {
     <ol class="ph-wh-steps" aria-label="Fáze úkolu">
         @for (var n = 1; n <= WebHunt.PhaseCount; n++)
         {
@@ -79,6 +89,7 @@
             </li>
         }
     </ol>
+    }
 
     @if (!state.Started)
     {
@@ -102,6 +113,14 @@
     {
         <WebHuntFinish TaskName="@(Info.HuntTask?.Name ?? "Úkol")" State="state" Results="results" Holders="holders"
                        PlayerId="@Info.PlayerId" IsPreview="Info.IsPreview" />
+        <p class="ph-wh-review">
+            Projít znovu:
+            @for (var n = 1; n <= WebHunt.PhaseCount; n++)
+            {
+                var step = n;
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => GoTo(step)">@step. fáze</MudButton>
+            }
+        </p>
     }
     else
     {
@@ -124,6 +143,9 @@
 
     /// <summary>What's on screen: 0 = the results, 1..3 = that phase.</summary>
     private int view = 1;
+
+    // The result screen: only the results, no phase buttons or rules around them.
+    private bool ShowsResults => state.Started && view == 0;
 
     private bool busy;
     private string? error;
@@ -200,6 +222,18 @@
     {
         if (busy)
             return;
+
+        // A team has one clock: whoever presses Start starts it for everyone, so ask first.
+        if (!Info.IsPreview && await Teams.GetTeamNameAsync(Info.PlayerId) is { } teamName)
+        {
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Spustit čas pro celý tým?",
+                $"Hraješ za tým „{teamName}“. Čas se spustí všem v týmu najednou a nejde zastavit ani vrátit. Začněte až budete připraveni.",
+                yesText: "Spustit",
+                cancelText: "Zatím ne");
+            if (confirmed != true)
+                return;
+        }
 
         busy = true;
         try

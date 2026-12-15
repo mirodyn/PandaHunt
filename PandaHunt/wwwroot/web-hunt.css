@@ -45,6 +45,22 @@
     gap: 0.25rem;
 }
 
+.ph-wh-clock-body {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+}
+
+/* Tiny caption over the time: says it's the time since the start, not an estimate of how long the task takes. */
+.ph-wh-clock-label {
+    font-size: 0.6rem;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #555;
+}
+
 .ph-wh-clock-time {
     font-size: 1.7rem;
     line-height: 1;
@@ -53,7 +69,7 @@
 
 /* The running clock is vague text ("Méně než hodina"), not digits: smaller. */
 .ph-wh-clock-rough {
-    font-size: 1.15rem;
+    font-size: 0.95rem;
     white-space: nowrap;
 }
 
@@ -568,7 +584,7 @@ body:has(.ph-wh-fill) .ph-nudge {
     }
 
     .ph-wh-clock-rough {
-        font-size: 0.95rem;
+        font-size: 0.85rem;
     }
 
     /* The step names are left to screen readers: the numbers and the points say it. */
@@ -616,4 +632,11 @@ body:has(.ph-wh-fill) .ph-nudge {
     .ph-wh-finish-head .ph-wh-finish-trophy {
         animation: none;
     }
+}
+
+/* "Projít znovu: 1. fáze 2. fáze 3. fáze" under the results of a finished web hunt task. */
+.ph-wh-review {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
+    color: #555;
 }

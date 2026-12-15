@@ -27,6 +27,16 @@ public sealed class Teams(IDbContextFactory<AppDbContext> dbFactory, Scoreboard 
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    /// <summary>The team's name when the player is a team (its clocks run for everyone in it), otherwise null.</summary>
+    public async Task<string?> GetTeamNameAsync(string playerId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Players
+            .Where(p => p.Id == playerId && p.IsTeam)
+            .Select(p => p.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Joins logins into one team. The logins of every involved player all end up on <paramref name="keepPlayerId"/>
     /// (one of those players) and get <paramref name="teamName"/>. The other players are deleted together with

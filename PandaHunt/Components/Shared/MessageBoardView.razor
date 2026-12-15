@@ -4,23 +4,32 @@
 @inject GameSchedule Schedule
 @inject Badges Badges
 @inject Scoreboard Scoreboard
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
 
 <section class="ph-board" aria-labelledby="ph-board-title">
     <header class="ph-board-head">
         <h2 id="ph-board-title" class="ph-display">Vzkazy</h2>
-        <span class="ph-live" title="Nové vzkazy se zobrazují samy">živě</span>
+        <span class="ph-board-head-side">
+            @if (isAdmin && messages is { Count: > 0 })
+            {
+                <button type="button" class="ph-board-clear" @onclick="DeleteAllAsync">Smazat vše</button>
+            }
+            <span class="ph-live" title="Nové vzkazy se zobrazují samy">živě</span>
+        </span>
     </header>
 
-    @* Only shown on pages that require login, so every viewer can post. *@
+    @* Only shown on pages that require login, so every viewer can post. One compact row; the field grows with the text. *@
     <div class="ph-board-compose">
         <MudTextField T="string"
                       @bind-Value="draft"
-                      Placeholder="Napiš vzkaz…"
+                      Placeholder="Napiš vzkaz… (Ctrl+Enter odešle)"
                       Variant="Variant.Outlined"
-                      Lines="2"
+                      Margin="Margin.Dense"
+                      Lines="1"
+                      AutoGrow="true"
+                      MaxLines="5"
                       MaxLength="Message.MaxLength"
-                      Counter="Message.MaxLength"
-                      HelperText="Ctrl+Enter odešle"
                       Immediate="true"
                       Disabled="posting"
                       OnKeyDown="OnKeyDownAsync" />
@@ -32,6 +41,10 @@
             Odeslat
         </MudButton>
     </div>
+    @if (draft is not null && draft.Length >= Message.MaxLength - 100)
+    {
+        <p class="ph-board-counter">@draft.Length / @Message.MaxLength</p>
+    }
     @if (error is not null)
     {
         <p class="ph-board-error" role="alert">@error</p>
@@ -61,6 +74,13 @@
                             <span class="ph-msg-team">člen @message.Team</span>
                         }
                         <time>@Schedule.Format(message.CreatedAtUtc)</time>
+                        @if (isAdmin)
+                        {
+                            <button type="button" class="ph-msg-delete" aria-label="Smazat vzkaz" title="Smazat vzkaz"
+                                    @onclick="() => DeleteAsync(message)">
+                                <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
+                            </button>
+                        }
                     </header>
                     <p>@message.Text</p>
                 </article>
@@ -78,9 +98,11 @@
     private string? draft;
     private string? error;
     private bool posting;
+    private bool isAdmin;
 
     protected override async Task OnInitializedAsync()
     {
+        isAdmin = (await AuthenticationState).User.IsInRole(AppRoles.Admin);
         Board.Changed += OnBoardChanged;
         Scoreboard.Changed += OnBoardChanged; // the leader (and so the "number one" badge) changes with the points
         messages = await Board.GetLatestAsync();
@@ -132,6 +154,39 @@
         {
             posting = false;
         }
+    }
+
+    private async Task DeleteAsync(MessageView message)
+    {
+        if (!isAdmin)
+            return;
+
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Smazat vzkaz",
+            $"Opravdu smazat vzkaz od {message.Author}? Nejde to vrátit.",
+            yesText: "Smazat",
+            cancelText: "Zrušit");
+        if (confirmed != true)
+            return;
+
+        await Board.DeleteAsync(message.Id);
+    }
+
+    private async Task DeleteAllAsync()
+    {
+        if (!isAdmin)
+            return;
+
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Smazat všechny vzkazy",
+            "Opravdu smazat všechny vzkazy? Nejde to vrátit.",
+            yesText: "Smazat vše",
+            cancelText: "Zrušit");
+        if (confirmed != true)
+            return;
+
+        await Board.DeleteAllAsync();
+        Snackbar.Add("Všechny vzkazy smazány.", Severity.Success);
     }
 
     public void Dispose()
