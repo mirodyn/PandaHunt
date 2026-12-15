@@ -14,6 +14,25 @@
         margin: 0.4rem 0 0.8rem;
     }
 
+/* Log out: red, and the button fills the whole bordered box, so a click anywhere in it works. */
+.ph-acc-logout {
+    padding: 0;
+    border-color: #c62828;
+}
+
+    .ph-acc-logout ::deep .ph-acc-logout-btn {
+        padding: 0.9rem 1rem;
+        border-radius: 0;
+        color: #c62828;
+        font-weight: 700;
+    }
+
+        .ph-acc-logout ::deep .ph-acc-logout-btn:hover,
+        .ph-acc-logout ::deep .ph-acc-logout-btn:focus-visible {
+            background: #c62828;
+            color: #fff;
+        }
+
 .ph-acc-list {
     display: grid;
     grid-template-columns: max-content 1fr;

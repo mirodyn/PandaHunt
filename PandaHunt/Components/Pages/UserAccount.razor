@@ -88,10 +88,11 @@
         <MudButton Href="/ucet/heslo" Variant="Variant.Outlined" Color="Color.Primary">Změnit heslo</MudButton>
     </section>
 
-    <section class="ph-acc-card">
+    @* The whole bordered box is the button. *@
+    <section class="ph-acc-card ph-acc-logout">
         <form action="@AccountEndpoints.LogoutPath" method="post">
             <AntiforgeryToken />
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Color="Color.Primary">Odhlásit se</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" FullWidth="true" Class="ph-acc-logout-btn">Odhlásit se</MudButton>
         </form>
     </section>
 </PageShell>
