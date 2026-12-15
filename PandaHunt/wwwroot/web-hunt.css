@@ -73,12 +73,6 @@
     white-space: nowrap;
 }
 
-.ph-wh-banner {
-    margin: 0 0 0.6rem;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
-}
-
 /* ---------- The three phases as steps: always one row of three, small ---------- */
 
 .ph-wh-steps {
@@ -309,8 +303,19 @@ body:has(.ph-wh-fill) .ph-nudge {
         font-size: 0.75rem;
     }
 
+/*
+    The answer field(s) and "Potvrdit" are a permanent footer of the phase: when the task is taller than the screen (the
+    task area scrolls, or on very short screens the page), they stay stuck to the bottom edge instead of scrolling away.
+    The white background keeps the scrolled content from showing through; when everything fits nothing changes.
+*/
 .ph-wh-answer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
     margin-top: 0;
+    padding: 0.5rem 0 0.25rem;
+    background: #fff;
+    border-top: 1px solid #d9d9d9;
 }
 
 /* A line above the picture of a phase (e.g. "Pomoz Ethel"). */

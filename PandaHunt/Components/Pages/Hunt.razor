@@ -51,7 +51,14 @@ else
         <ChildContent>
         @if (Banner is { } banner)
         {
-            <p class="ph-banner">@banner</p>
+            @if (Schedule.IsHuntOver)
+            {
+                <p class="ph-banner">@banner</p> @* for everybody: the hunt is over *@
+            }
+            else
+            {
+                <AdminPip Text="@banner" />
+            }
         }
 
         <div class="ph-hunt">

@@ -33,7 +33,7 @@
     case PageState.Admin:
         <PageTitle>Body na zemi · PandaHunt IV</PageTitle>
         <PageShell Title="@(floorCode is null ? "Body na zemi" : TitleFor(floorCode.Points))" BackHref="/admin" BackText="Zpět do administrace">
-            <p class="ph-banner">Náhled pro admina – jako admin body nedostaneš.</p>
+            <AdminPip Text="Náhled pro admina – jako admin body nedostaneš." />
             @if (floorCode is null)
             {
                 <p class="ph-floor-text">Takový kód neexistuje (nebo byl smazaný). Hráč by tu viděl „Tenhle kód nic nedává“.</p>

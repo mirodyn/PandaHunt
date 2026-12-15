@@ -43,7 +43,7 @@ else
 
         @if (AdminNote is { } note)
         {
-            <p class="ph-banner">@note</p>
+            <AdminPip Text="@note" />
         }
 
         @if (state != BonusEventState.Live)

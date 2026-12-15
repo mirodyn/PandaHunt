@@ -1,0 +1,36 @@
+@*
+    A small floating "admin preview" pip in the bottom-right corner, instead of a box inside the page. Tap it to read
+    what it says (the text is the same one the old banners had). Only admins ever get one.
+*@
+<div class="ph-pip @(open ? "is-open" : null)">
+    @if (open)
+    {
+        <p id="@id" class="ph-pip-text" role="status">@ShownText</p>
+    }
+    <button type="button" class="ph-pip-button" aria-expanded="@(open ? "true" : "false")" aria-controls="@id" @onclick="() => open = !open">
+        <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" />
+        <span>Náhled admina</span>
+    </button>
+</div>
+
+@code {
+    private readonly string id = $"ph-pip-{Guid.NewGuid():N}";
+    private bool open;
+
+    /// <summary>What the pip says when opened ("Náhled pro admina – " at the start is dropped, the label says it).</summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    private string ShownText
+    {
+        get
+        {
+            const string prefix = "Náhled pro admina";
+            if (!Text.StartsWith(prefix, StringComparison.Ordinal))
+                return Text;
+
+            var rest = Text[prefix.Length..].TrimStart(' ', '–', ':');
+            return rest.Length == 0 ? Text : char.ToUpper(rest[0]) + rest[1..];
+        }
+    }
+}

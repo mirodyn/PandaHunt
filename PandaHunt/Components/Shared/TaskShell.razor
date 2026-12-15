@@ -41,7 +41,7 @@ else
     <PageShell Title="@Title" Wide="Wide" BackHref="/lov" BackText="Zpět na lov" ShowTitle="false" ShowHeading="ShowHeading" CardClass="ph-card-task">
         @if (AdminNote is { } note)
         {
-            <p class="ph-banner">@note</p>
+            <AdminPip Text="@note" />
         }
         @ChildContent?.Invoke(taskContext)
         @* The same rules text as on /pravidla, folded away. *@
