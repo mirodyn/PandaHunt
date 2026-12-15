@@ -40,3 +40,13 @@
     font-size: 0.85rem;
     line-height: 1.35;
 }
+
+    .ph-pip-text p {
+        margin: 0;
+    }
+
+        .ph-pip-text p + p {
+            margin-top: 0.4rem;
+            padding-top: 0.4rem;
+            border-top: 1px solid #d9d9d9;
+        }

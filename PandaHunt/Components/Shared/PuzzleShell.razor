@@ -135,14 +135,17 @@
             @ChildContent
             @if (state.Solved)
             {
-                <p class="ph-wh-done">
-                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
-                    <span>Vyřešeno! Hádanka je za tebou.</span>
-                </p>
+                <div class="ph-wh-answer ph-wh-answer-done">
+                    @Download
+                    <p class="ph-wh-done">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
+                        <span>Vyřešeno! Hádanka je za tebou.</span>
+                    </p>
+                </div>
             }
             else
             {
-                <WebHuntAnswer Phase="answerPhase" />
+                <WebHuntAnswer Phase="answerPhase" Download="Download" />
             }
         </section>
     }
@@ -273,6 +276,10 @@
     /// <summary>Replaces the default text above the Start button.</summary>
     [Parameter]
     public RenderFragment? Intro { get; set; }
+
+    /// <summary>A file to download (a <see cref="TaskDownloadButton"/>): it goes into the footer, at the left of the answer field.</summary>
+    [Parameter]
+    public RenderFragment? Download { get; set; }
 
     /// <summary>The puzzle itself: the picture (put it in .ph-wh-stage / .ph-wh-picture to fill the screen like the web hunt), the text, ...</summary>
     [Parameter]

@@ -18,14 +18,10 @@
             <div class="ph-wh-stage">
                 <img class="ph-wh-picture zod-picture" src="@TaskFiles.Url(SetKey, "cipher.svg")" alt="Šifra: mřížka symbolů, písmen a čísel" />
             </div>
-            <div class="zod-download">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
-                           Href="@TaskFiles.Url(SetKey, "cipher.png")" Class="zod-download-btn"
-                           UserAttributes="@(new Dictionary<string, object> { ["download"] = "sifra.png" })">
-                    Stáhnout k tisku
-                </MudButton>
-            </div>
         </ChildContent>
+        <Download>
+            <TaskDownloadButton Href="@TaskFiles.Url(SetKey, "cipher.png")" FileName="sifra.png" />
+        </Download>
         <HintContent Context="hint">
             @switch (hint)
             {

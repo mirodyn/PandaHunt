@@ -1,0 +1,47 @@
+@*
+    The one floating "admin preview" pip in the bottom-right corner, shown when some component has an <AdminPip> note.
+    Tap it to read the notes (the same texts the old banners had). Only admins ever get one.
+*@
+@implements IDisposable
+@inject AdminPips Pips
+
+@if (Pips.Notes is { Count: > 0 } notes)
+{
+    <div class="ph-pip @(open ? "is-open" : null)">
+        @if (open)
+        {
+            <div id="@id" class="ph-pip-text" role="status">
+                @foreach (var note in notes)
+                {
+                    <p>@Shown(note)</p>
+                }
+            </div>
+        }
+        <button type="button" class="ph-pip-button" aria-expanded="@(open ? "true" : "false")" aria-controls="@id" @onclick="() => open = !open">
+            <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" />
+            <span>Náhled admina</span>
+        </button>
+    </div>
+}
+
+@code {
+    private readonly string id = $"ph-pip-{Guid.NewGuid():N}";
+    private bool open;
+
+    protected override void OnInitialized() => Pips.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>"Náhled pro admina – " at the start is dropped, the label says it.</summary>
+    private static string Shown(string text)
+    {
+        const string prefix = "Náhled pro admina";
+        if (!text.StartsWith(prefix, StringComparison.Ordinal))
+            return text;
+
+        var rest = text[prefix.Length..].TrimStart(' ', '–', ':');
+        return rest.Length == 0 ? text : char.ToUpper(rest[0]) + rest[1..];
+    }
+
+    public void Dispose() => Pips.Changed -= OnChanged;
+}

@@ -1,0 +1,16 @@
+@* The download button of a task: an icon square at the left of the answer row (the task's footer). Pass it as the Download of PuzzleShell / WebHuntAnswer. *@
+<a class="ph-wh-icon-btn ph-wh-download" href="@Href" download="@FileName" title="@Label" aria-label="@Label">
+    <MudIcon Icon="@Icons.Material.Filled.Download" />
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    /// <summary>The name the browser saves the file under.</summary>
+    [Parameter, EditorRequired]
+    public string FileName { get; set; } = "";
+
+    [Parameter]
+    public string Label { get; set; } = "Stáhnout k tisku";
+}

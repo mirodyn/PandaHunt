@@ -244,17 +244,24 @@
             flex-direction: column;
         }
 
+    /* The top (title, time, steps, an opened hint) never scrolls: only the phase below it does, and the answer row sticks to its bottom. */
     .ph-wh-fill {
         flex: 1 1 0;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        overflow-x: hidden;
-        overflow-y: auto;
+        overflow: hidden;
     }
 
+        .ph-wh-fill > * {
+            flex: none;
+        }
+
         .ph-wh-fill > .ph-wh-phase {
-            flex: 1 0 auto;
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
     /*
@@ -304,9 +311,9 @@ body:has(.ph-wh-fill) .ph-nudge {
     }
 
 /*
-    The answer field(s) and "Potvrdit" are a permanent footer of the phase: when the task is taller than the screen (the
-    task area scrolls, or on very short screens the page), they stay stuck to the bottom edge instead of scrolling away.
-    The white background keeps the scrolled content from showing through; when everything fits nothing changes.
+    The answer row is a permanent footer of the phase: the phase's content scrolls (in fill mode, see above) and this row stays
+    stuck to the bottom edge, with a white background so scrolled content doesn't show through. One row, left to right:
+    download (if the task has a file), the answer field(s), the confirm button. An error message goes above the row.
 */
 .ph-wh-answer {
     position: sticky;
@@ -318,6 +325,65 @@ body:has(.ph-wh-fill) .ph-nudge {
     border-top: 1px solid #d9d9d9;
 }
 
+    .ph-wh-answer form,
+    .ph-wh-answer-done {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .ph-wh-answer .ph-wh-done {
+        flex: 1 1 0;
+        min-width: 0;
+        margin: 0;
+    }
+
+/* Square icon buttons of the answer row: the download (white) and the confirm button (black). */
+.ph-wh-icon-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 3.4rem;
+    height: 3.4rem;
+    padding: 0;
+    border: 3px solid #000;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+    .ph-wh-icon-btn .mud-icon-root {
+        font-size: 1.8rem;
+    }
+
+    .ph-wh-icon-btn:hover,
+    .ph-wh-icon-btn:focus-visible {
+        background: #000;
+        color: #fff;
+        outline: none;
+    }
+
+    .ph-wh-icon-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+.ph-wh-confirm {
+    background: #000;
+    color: #fff;
+}
+
+    .ph-wh-confirm:hover,
+    .ph-wh-confirm:focus-visible {
+        background: #fff;
+        color: #000;
+    }
+
 /* A line above the picture of a phase (e.g. "Pomoz Ethel"). */
 .ph-wh-lead {
     margin: 0 0 0.4rem;
@@ -328,14 +394,16 @@ body:has(.ph-wh-fill) .ph-nudge {
 }
 
 .ph-wh-inputs {
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     justify-content: center;
-    margin-bottom: 0.6rem;
 }
 
 .ph-wh-input {
     width: 100%;
-    max-width: 20rem;
+    box-sizing: border-box;
+    height: 3.4rem;
     padding: 0.2rem 0.8rem;
     border: 3px solid #000;
     border-radius: 0;
@@ -358,7 +426,9 @@ body:has(.ph-wh-fill) .ph-nudge {
     }
 
 .ph-wh-error {
-    margin: 0 0 0.6rem;
+    order: -1;
+    flex: 1 0 100%;
+    margin: 0;
     padding: 0.35rem 0.8rem;
     border: 2px solid #000;
     border-left-width: 8px;
@@ -614,12 +684,17 @@ body:has(.ph-wh-fill) .ph-nudge {
     }
 
     .ph-wh-input {
+        height: 3rem;
         font-size: 1.6rem;
         padding: 0.05rem 0.6rem;
     }
 
+    .ph-wh-icon-btn {
+        width: 3rem;
+        height: 3rem;
+    }
+
     .ph-wh-error {
-        margin-bottom: 0.4rem;
         padding: 0.25rem 0.6rem;
         font-size: 0.9rem;
     }

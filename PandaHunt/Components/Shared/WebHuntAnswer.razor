@@ -16,7 +16,9 @@
     }
     else
     {
+        @* One row, left to right: the download (if the task has a file), the answer, the confirm button. *@
         <form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+            @Download
             <div @ref="holder" class="ph-wh-inputs">
                 @if (ChildContent is not null)
                 {
@@ -34,10 +36,9 @@
                 <p class="ph-wh-error" role="alert">@error</p>
             }
 
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
-                       FullWidth="true" Disabled="Phase.Busy">
-                Potvrdit
-            </MudButton>
+            <button type="submit" class="ph-wh-icon-btn ph-wh-confirm" disabled="@Phase.Busy" title="Potvrdit" aria-label="Potvrdit">
+                <MudIcon Icon="@Icons.Material.Filled.Check" />
+            </button>
         </form>
     }
 </div>
@@ -56,6 +57,10 @@
     /// <summary>For own inputs: how many characters the glued answer must have (else "fill in everything"). 0 = just not empty.</summary>
     [Parameter]
     public int ExpectedLength { get; set; }
+
+    /// <summary>A file to download (a <see cref="TaskDownloadButton"/>): shown at the left of the row, before the answer.</summary>
+    [Parameter]
+    public RenderFragment? Download { get; set; }
 
     [Parameter]
     public string Label { get; set; } = "Odpověď";

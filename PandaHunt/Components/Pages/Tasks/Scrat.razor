@@ -15,14 +15,10 @@
                     <img class="ph-wh-picture scr-picture" src="@TaskFiles.Url(SetKey, "hadanka-vertical.svg")" alt="Obrázek" />
                 </picture>
             </div>
-            <div class="scr-download">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Print"
-                           Href="@TaskFiles.Url(SetKey, "tisk.pdf")" Class="scr-download-btn"
-                           UserAttributes="@(new Dictionary<string, object> { ["download"] = "tisk.pdf" })">
-                    Stáhnout k tisku
-                </MudButton>
-            </div>
         </ChildContent>
+        <Download>
+            <TaskDownloadButton Href="@TaskFiles.Url(SetKey, "tisk.pdf")" FileName="tisk.pdf" />
+        </Download>
         <HintContent Context="hint">
             @switch (hint)
             {
