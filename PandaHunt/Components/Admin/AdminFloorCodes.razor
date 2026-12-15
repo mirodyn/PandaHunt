@@ -73,41 +73,13 @@
     }
 </section>
 
-<section class="ph-admin-section">
-    <h2 class="ph-display">Adresa v QR kódech</h2>
-    <p>
-        QR kódy teď vedou na <strong>@Codes.UrlOf("…", Navigation.BaseUri)</strong>. Přihlášení platí vždy jen pro jednu adresu
-        (www.pandahunt.cz, pandahunt.cz a pandahunt.fly.dev jsou pro prohlížeč tři různé weby), takže sem dej tu, na které hráči hrají.
-        Už vytištěné kódy mají adresu v sobě natrvalo – změna se týká jen nově vytištěných.
-    </p>
-    <div class="ph-admin-narrow">
-        <MudTextField T="string"
-                      @bind-Value="qrBaseUrl"
-                      Label="Adresa webu"
-                      Placeholder="@Navigation.BaseUri.TrimEnd('/')"
-                      Variant="Variant.Outlined"
-                      MaxLength="GameSettings.MaxQrBaseUrlLength"
-                      HelperText="Např. https://www.pandahunt.cz. Prázdné = adresa, na které máš teď otevřenou administraci." />
-    </div>
-    @if (urlErrors.Count > 0)
-    {
-        <ul class="ph-form-errors mt-3" role="alert">
-            @foreach (var error in urlErrors)
-            {
-                <li>@error</li>
-            }
-        </ul>
-    }
-    <div class="ph-admin-actions">
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveUrlAsync" Disabled="savingUrl">Uložit adresu</MudButton>
-    </div>
-</section>
+<p class="ph-admin-muted">
+    QR kódy teď vedou na <strong>@Codes.UrlOf("…", Navigation.BaseUri)</strong>. Adresu webu změníš v záložce Nastavení hry.
+    Už vytištěné kódy mají adresu v sobě natrvalo – změna se týká jen nově vytištěných.
+</p>
 
 @code {
     private IReadOnlyList<FloorCodeView>? codes;
-    private string? qrBaseUrl;
-    private IReadOnlyList<string> urlErrors = [];
-    private bool savingUrl;
 
     // Anyone could register (and then scan codes for points): no phase-0 code and registration not closed yet.
     private bool RegistrationOpenToAnyone => !Settings.Current.Phase0Enabled && !Schedule.IsRegistrationClosed;
@@ -116,7 +88,6 @@
     {
         Codes.Changed += OnCodesChanged;
         Settings.Changed += OnSettingsChanged;
-        qrBaseUrl = Settings.Current.QrBaseUrl;
         codes = await Codes.GetAllAsync();
     }
 
@@ -176,26 +147,6 @@
 
         await Codes.DeleteAsync(code.Id);
         Snackbar.Add($"Kód „{code.Name}“ smazán.", Severity.Success);
-    }
-
-    private async Task SaveUrlAsync()
-    {
-        savingUrl = true;
-        try
-        {
-            var edit = Settings.Edit();
-            edit.QrBaseUrl = qrBaseUrl;
-            urlErrors = await Settings.SaveAsync(edit);
-            if (urlErrors.Count == 0)
-            {
-                qrBaseUrl = Settings.Current.QrBaseUrl;
-                Snackbar.Add("Adresa uložena.", Severity.Success);
-            }
-        }
-        finally
-        {
-            savingUrl = false;
-        }
     }
 
     // Changed here, in another tab, or a player just found one: reload.

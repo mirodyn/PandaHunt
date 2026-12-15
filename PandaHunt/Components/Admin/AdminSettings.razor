@@ -1,9 +1,10 @@
-@* Game settings: phase 0 code, registration and hunt dates. Saved to the DB and applied immediately. *@
+@* Game settings: phase 0 code, registration and hunt dates, the address of the site. Saved to the DB and applied immediately. *@
 @implements IDisposable
 @inject GameSettingsStore Store
 @inject GameSchedule Schedule
 @inject Phase0Gate Gate
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <div class="ph-admin-status" aria-label="Aktuální stav">
     <span class="ph-pill @(Gate.IsEnabled ? "on" : null)">Fáze 0: @(Gate.IsEnabled ? "zapnutá" : "vypnutá")</span>
@@ -40,6 +41,24 @@
     </div>
 </section>
 
+<section class="ph-admin-section">
+    <h2 class="ph-display">Adresa webu</h2>
+    <p>
+        Použije se v QR kódech, v odkazech v e-mailech (i při zapomenutém hesle) a u upozornění v prohlížeči (ta fungují jen na https).
+        Přihlášení platí vždy jen pro jednu adresu (www.pandahunt.cz, pandahunt.cz a pandahunt.fly.dev jsou pro prohlížeč tři různé weby),
+        takže sem dej tu, na které hráči hrají. Už vytištěné QR kódy mají adresu v sobě natrvalo – změna se týká jen nově vytištěných.
+    </p>
+    <div class="ph-admin-narrow">
+        <MudTextField T="string"
+                      @bind-Value="baseUrl"
+                      Label="Adresa webu"
+                      Placeholder="@Navigation.BaseUri.TrimEnd('/')"
+                      Variant="Variant.Outlined"
+                      MaxLength="GameSettings.MaxQrBaseUrlLength"
+                      HelperText="Např. https://www.pandahunt.cz. Prázdné = adresa, na které máš teď otevřenou administraci." />
+    </div>
+</section>
+
 @if (errors.Count > 0)
 {
     <ul class="ph-form-errors" role="alert">
@@ -61,6 +80,7 @@
     private DateTime? registrationOpens;
     private DateTime? registrationCloses;
     private DateTime? huntEnds;
+    private string? baseUrl;
 
     private IReadOnlyList<string> errors = [];
     private bool saving;
@@ -107,6 +127,7 @@
         registrationOpens = Schedule.ToLocal(s.RegistrationOpensAt);
         registrationCloses = Schedule.ToLocal(s.RegistrationClosesAt);
         huntEnds = Schedule.ToLocal(s.HuntEndsAt);
+        baseUrl = s.QrBaseUrl;
         errors = [];
     }
 
@@ -121,6 +142,7 @@
             s.RegistrationOpensAt = Schedule.FromLocal(registrationOpens);
             s.RegistrationClosesAt = Schedule.FromLocal(registrationCloses);
             s.HuntEndsAt = Schedule.FromLocal(huntEnds);
+            s.QrBaseUrl = baseUrl;
 
             errors = await Store.SaveAsync(s);
             if (errors.Count == 0)

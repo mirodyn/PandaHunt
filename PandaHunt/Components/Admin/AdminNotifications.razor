@@ -57,7 +57,7 @@
     </div>
     @if (Game.Current.QrBaseUrl is null)
     {
-        <p class="ph-admin-muted">Odkazy v e-mailech potřebují adresu webu. Vyplň „Adresa v QR kódech“ v záložce Body na zemi, jinak e-maily odkaz mít nebudou.</p>
+        <p class="ph-admin-muted">Odkazy v e-mailech potřebují adresu webu. Vyplň „Adresa webu“ v záložce Nastavení hry, jinak e-maily odkaz mít nebudou.</p>
     }
     <div class="ph-admin-actions">
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" Disabled="busy" OnClick="SaveSmtpAsync">Uložit</MudButton>
