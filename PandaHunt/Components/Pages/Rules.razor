@@ -1,11 +1,13 @@
 @page "/pravidla"
 @attribute [Authorize]
 @inject IDialogService Dialogs
+@inject HuntTasks Tasks
+@inject GameSchedule Schedule
 
 <PageTitle>Pravidla · PandaHunt IV</PageTitle>
 
 @* The text of each block lives in Components/Rules (the task-type texts in TaskRules.razor, which task pages show too),
-   so edit it there, not here. The rules of the task types are not on this page: the cards open them in a popup. *@
+   so edit it there, not here. The rules of a task type are shown only once a task of that type is active; the cards open them in a popup. *@
 <PageShell Title="Pravidla" Wide="true" BackHref="/" BackText="Zpět" BackToPrevious="true">
 
     <RulesIntro />
@@ -15,6 +17,9 @@
         <RuleSection Title="Bonusové akce" Sub="true" Icon="@Icons.Material.Filled.LocationOn" IconTitle="Bonusová akce">
             <RulesBonusEvents />
         </RuleSection>
+        <RuleSection Title="Další" Sub="true" Icon="@Icons.Material.Filled.QuestionMark" IconTitle="Další">
+            <p>Pozorní hráči určitě najdou i další způsoby, jak nějaký ten bod získat.</p>
+        </RuleSection>
     </RuleSection>
 
     <RuleSection Title="Hvězdy" Id="hvezdy" Icon="@Icons.Material.Filled.Star" IconTitle="Hvězdy">
@@ -22,24 +27,46 @@
     </RuleSection>
 
     <RuleSection Title="Typy úkolů" Id="typy-ukolu" Icon="@Icons.Material.Filled.Category" IconTitle="Typy úkolů">
-        <p>Úkoly jsou čtyř typů. Klepni na typ a uvidíš jeho pravidla.</p>
-        <ul class="ph-type-cards">
-            @foreach (var key in TaskRules.Types)
-            {
-                var type = TaskTypes.Get(key);
-                <li>
-                    <button type="button" class="ph-type-card" @onclick="() => ShowAsync(key)">
-                        <MudIcon Icon="@type.Icon" Class="ph-type-card-icon" />
-                        <span class="ph-display ph-type-card-name">@type.Label</span>
-                        <span class="ph-type-card-text">@TaskRules.Summary(key)</span>
-                    </button>
-                </li>
-            }
-        </ul>
+        <p>
+            Úkoly jsou různých druhů a každý druh má <strong>vlastní pravidla</strong>, včetně toho, jak se u něj
+            získává hvězda. Pravidla druhu se tu objeví, jakmile bude v lovu aktivní úkol takového druhu.
+        </p>
+        @if (activeTypes.Count > 0)
+        {
+            <p>Klepni na druh úkolu a uvidíš jeho pravidla.</p>
+            <ul class="ph-type-cards">
+                @foreach (var key in activeTypes)
+                {
+                    var type = TaskTypes.Get(key);
+                    <li>
+                        <button type="button" class="ph-type-card" @onclick="() => ShowAsync(key)">
+                            <MudIcon Icon="@type.Icon" Class="ph-type-card-icon" />
+                            <span class="ph-display ph-type-card-name">@type.Label</span>
+                            <span class="ph-type-card-text">@TaskRules.Summary(key)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
     </RuleSection>
 </PageShell>
 
 @code {
+    // The types of the tasks that are active now, in TaskRules.Types order. Only these get their rules shown.
+    private IReadOnlyList<string> activeTypes = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!(Schedule.IsHuntOpen || Schedule.IsHuntOver))
+            return;
+        var now = Schedule.Now;
+        var active = (await Tasks.GetAllAsync())
+            .Where(t => t.OpensAt is { } opens && now >= opens)
+            .Select(t => t.Type)
+            .ToHashSet();
+        activeTypes = TaskRules.Types.Where(active.Contains).ToList();
+    }
+
     private Task ShowAsync(string key) => Dialogs.ShowAsync<TaskRulesDialog>("Pravidla",
         new DialogParameters<TaskRulesDialog> { { d => d.TypeKey, key } },
         new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true, BackdropClick = true });
